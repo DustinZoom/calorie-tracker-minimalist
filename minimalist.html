@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>minimalist calories tracker</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // Main App Component
+    function FitnessTracker() {
+      // State for goals
+      const [goals, setGoals] = useState({
+        calories: 2000,
+        protein: 150,
+        carbs: 200,
+        fat: 65
+      });
+      
+      // State for food entries
+      const [entries, setEntries] = useState([]);
+      
+      // State for preset foods
+      const [presetFoods, setPresetFoods] = useState([]);
+      
+      // State for categories
+      const [categories, setCategories] = useState([
+        { id: 'default', name: 'Uncategorized' }
+      ]);
+      
+      // State for new entry form
+      const [newEntry, setNewEntry] = useState({
+        name: '',
+        calories: '',
+        protein: '',
+        carbs: '',
+        fat: '',
+        quantity: 1,
+        categoryId: 'default'
+      });
+      
+      // State for editing goals
+      const [editingGoals, setEditingGoals] = useState(false);
+      const [tempGoals, setTempGoals] = useState({...goals});
+      
+      // State for showing preset foods
+      const [showPresetFoods, setShowPresetFoods] = useState(false);
+      
+      // State for saving preset
+      const [savingPreset, setSavingPreset] = useState(false);
+      
+      // State for food search
+      const [searchTerm, setSearchTerm] = useState('');
+      
+      // State for active category
+      const [activeCategory, setActiveCategory] = useState('all');
+      
+      // State for adding new category
+      const [newCategoryName, setNewCategoryName] = useState('');
+      const [showAddCategory, setShowAddCategory] = useState(false);
+      
+      // Load data from localStorage on mount
+      useEffect(() => {
+        const savedGoals = localStorage.getItem('fitnessGoals');
+        const savedEntries = localStorage.getItem('fitnessEntries');
+        const savedPresetFoods = localStorage.getItem('fitnessPresetFoods');
+        const savedCategories = localStorage.getItem('fitnessCategories');
+        
+        if (savedGoals) setGoals(JSON.parse(savedGoals));
+        if (savedEntries) setEntries(JSON.parse(savedEntries));
+        if (savedPresetFoods) setPresetFoods(JSON.parse(savedPresetFoods));
+        if (savedCategories) {
+          const loadedCategories = JSON.parse(savedCategories);
+          if (loadedCategories.length > 0) {
+            setCategories(loadedCategories);
+          }
+        }
+      }, []);
+      
+      // Save data to localStorage when changed
+      useEffect(() => {
+        localStorage.setItem('fitnessGoals', JSON.stringify(goals));
+      }, [goals]);
+      
+      useEffect(() => {
+        localStorage.setItem('fitnessEntries', JSON.stringify(entries));
+      }, [entries]);
+      
+      useEffect(() => {
+        localStorage.setItem('fitnessPresetFoods', JSON.stringify(presetFoods));
+      }, [presetFoods]);
+      
+      useEffect(() => {
+        localStorage.setItem('fitnessCategories', JSON.stringify(categories));
+      }, [categories]);
+      
+      // Calculate totals
+      const totals = entries.reduce((acc, entry) => {
+        const multiplier = entry.quantity || 1;
+        return {
+          calories: acc.calories + Number(entry.calories) * multiplier,
+          protein: acc.protein + Number(entry.protein) * multiplier,
+          carbs: acc.carbs + Number(entry.carbs) * multiplier,
+          fat: acc.fat + Number(entry.fat) * multiplier
+        };
+      }, { calories: 0, protein: 0, carbs: 0, fat: 0 });
+      
+      // Calculate remaining
+      const remaining = {
+        calories: goals.calories - totals.calories,
+        protein: goals.protein - totals.protein,
+        carbs: goals.carbs - totals.carbs,
+        fat: goals.fat - totals.fat
+      };
+      
+      // Format time function
+      const formatTime = (timestamp) => {
+        const date = new Date(timestamp);
+        let hours = date.getHours();
+        const minutes = date.getMinutes();
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        
+        hours = hours % 12;
+        hours = hours ? hours : 12; // the hour '0' should be '12'
+        const formattedMinutes = minutes < 10 ? '0' + minutes : minutes;
+        
+        return `${hours}:${formattedMinutes} ${ampm}`;
+      };
+      
+      // Handle input change for new entry
+      const handleEntryChange = (e) => {
+        const { name, value } = e.target;
+        
+        // Create updated entry
+        const updatedEntry = {
+          ...newEntry,
+          [name]: value
+        };
+        
+        // If protein, carbs, or fat was updated, calculate calories
+        if (name === 'protein' || name === 'carbs' || name === 'fat') {
+          // Calories: protein (4 cal/g) + carbs (4 cal/g) + fat (9 cal/g)
+          const proteinCal = Number(updatedEntry.protein) * 4 || 0;
+          const carbsCal = Number(updatedEntry.carbs) * 4 || 0;
+          const fatCal = Number(updatedEntry.fat) * 9 || 0;
+          
+          updatedEntry.calories = String(Math.round(proteinCal + carbsCal + fatCal));
+        }
+        
+        setNewEntry(updatedEntry);
+      };
+      
+      // Handle input change for goals
+      const handleGoalChange = (e) => {
+        const { name, value } = e.target;
+        
+        // Create updated goals
+        const updatedGoals = {
+          ...tempGoals,
+          [name]: Number(value)
+        };
+        
+        // If protein, carbs, or fat was updated, calculate calories
+        if (name === 'protein' || name === 'carbs' || name === 'fat') {
+          // Calories: protein (4 cal/g) + carbs (4 cal/g) + fat (9 cal/g)
+          const proteinCal = updatedGoals.protein * 4 || 0;
+          const carbsCal = updatedGoals.carbs * 4 || 0;
+          const fatCal = updatedGoals.fat * 9 || 0;
+          
+          updatedGoals.calories = Math.round(proteinCal + carbsCal + fatCal);
+        }
+        
+        setTempGoals(updatedGoals);
+      };
+      
+      // Add new entry
+      const addEntry = () => {
+        // Validate entry
+        const numericFields = ['calories', 'protein', 'carbs', 'fat'];
+        for (const field of numericFields) {
+          if (isNaN(Number(newEntry[field])) || newEntry[field] === '') {
+            alert(`Please enter a valid number for ${field}`);
+            return;
+          }
+        }
+        
+        if (!newEntry.name.trim()) {
+          alert('Please enter a food name');
+          return;
+        }
+        
+        const now = Date.now();
+        
+        // Add entry with numeric values
+        const numericEntry = {
+          ...newEntry,
+          calories: Number(newEntry.calories),
+          protein: Number(newEntry.protein),
+          carbs: Number(newEntry.carbs),
+          fat: Number(newEntry.fat),
+          id: now, // unique ID for each entry
+          timestamp: now, // time added
+          quantity: Number(newEntry.quantity) || 1
+        };
+        
+        // Check if there's an existing entry with the same name and nutritional values
+        const existingEntryIndex = entries.findIndex(entry => 
+          entry.name === numericEntry.name && 
+          entry.calories === numericEntry.calories &&
+          entry.protein === numericEntry.protein &&
+          entry.carbs === numericEntry.carbs &&
+          entry.fat === numericEntry.fat
+        );
+        
+        if (existingEntryIndex !== -1) {
+          // Update existing entry by incrementing the quantity
+          const updatedEntries = [...entries];
+          const existingEntry = updatedEntries[existingEntryIndex];
+          
+          updatedEntries[existingEntryIndex] = {
+            ...existingEntry,
+            quantity: (existingEntry.quantity || 1) + (numericEntry.quantity || 1),
+            timestamp: now // update timestamp to latest
+          };
+          
+          setEntries(updatedEntries);
+        } else {
+          // Add as a new entry
+          setEntries(prev => [...prev, numericEntry]);
+        }
+        
+        // If saving as preset, add to preset foods
+        if (savingPreset) {
+          addToPresets(numericEntry);
+          setSavingPreset(false);
+        }
+        
+        // Reset form
+        setNewEntry({
+          name: '',
+          calories: '',
+          protein: '',
+          carbs: '',
+          fat: '',
+          quantity: 1,
+          categoryId: newEntry.categoryId
+        });
+      };
+      
+      // Add to preset foods
+      const addToPresets = (entry) => {
+        // Create a copy with the category but without the id, timestamp, and quantity
+        const { id, timestamp, quantity, ...presetFoodBase } = entry;
+        const presetFood = {
+          ...presetFoodBase,
+          categoryId: presetFoodBase.categoryId || 'default'
+        };
+        
+        // Check if food with same name already exists
+        const existingIndex = presetFoods.findIndex(food => food.name === presetFood.name);
+        
+        if (existingIndex !== -1) {
+          // Update existing preset
+          const updatedPresets = [...presetFoods];
+          updatedPresets[existingIndex] = presetFood;
+          setPresetFoods(updatedPresets);
+        } else {
+          // Add new preset
+          setPresetFoods(prev => [...prev, presetFood]);
+        }
+      };
+      
+      // Use preset food
+      const usePresetFood = (preset) => {
+        setNewEntry({
+          name: preset.name,
+          calories: String(preset.calories),
+          protein: String(preset.protein),
+          carbs: String(preset.carbs),
+          fat: String(preset.fat),
+          quantity: 1,
+          categoryId: preset.categoryId || 'default'
+        });
+      };
+      
+      // Export all data as JSON
+      const exportData = () => {
+        const data = {
+          goals,
+          entries,
+          presetFoods,
+          categories,
+          exportDate: new Date().toISOString()
+        };
+        
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `calorie-tracker-backup-${new Date().toISOString().split('T')[0]}.json`;
+        a.click();
+      };
+
+      // Import data from JSON file
+      const importData = (file) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const data = JSON.parse(e.target.result);
+          setGoals(data.goals);
+          setEntries(data.entries);
+          setPresetFoods(data.presetFoods);
+          setCategories(data.categories);
+        };
+        reader.readAsText(file);
+      };
+      // Remove preset food
+      const removePresetFood = (index) => {
+        setPresetFoods(prev => prev.filter((_, i) => i !== index));
+      };
+      
+      // Remove entry
+      const removeEntry = (id) => {
+        setEntries(prev => prev.filter(entry => entry.id !== id));
+      };
+      
+      // Duplicate entry
+      const duplicateEntry = (entry) => {
+        // Instead of creating a duplicate entry, we'll increase the quantity
+        const updatedEntries = [...entries];
+        const entryIndex = updatedEntries.findIndex(e => e.id === entry.id);
+        
+        if (entryIndex !== -1) {
+          updatedEntries[entryIndex] = {
+            ...entry,
+            quantity: (entry.quantity || 1) + 1,
+            timestamp: Date.now() // update timestamp to now
+          };
+          
+          setEntries(updatedEntries);
+        }
+      };
+      
+      // Update entry quantity
+      const updateEntryQuantity = (id, newQuantity) => {
+        if (newQuantity < 1) return;
+        
+        const updatedEntries = [...entries];
+        const entryIndex = updatedEntries.findIndex(entry => entry.id === id);
+        
+        if (entryIndex !== -1) {
+          updatedEntries[entryIndex] = {
+            ...updatedEntries[entryIndex],
+            quantity: newQuantity
+          };
+          
+          setEntries(updatedEntries);
+        }
+      };
+      
+      // Save goals
+      const saveGoals = () => {
+        setGoals(tempGoals);
+        setEditingGoals(false);
+      };
+      
+      // Reset all entries (clear for a new day)
+      const resetEntries = () => {
+        if (window.confirm('Are you sure you want to clear all entries for today?')) {
+          setEntries([]);
+        }
+      };
+      
+      // Add new category
+      const addCategory = () => {
+        if (!newCategoryName.trim()) {
+          alert('Please enter a category name');
+          return;
+        }
+        
+        const newCategoryId = Date.now().toString();
+        setCategories([...categories, {
+          id: newCategoryId,
+          name: newCategoryName
+        }]);
+        
+        setNewCategoryName('');
+        setShowAddCategory(false);
+      };
+      
+      // Remove category
+      const removeCategory = (categoryId) => {
+        if (categoryId === 'default') {
+          alert('Cannot remove the default category');
+          return;
+        }
+        
+        if (window.confirm('Are you sure you want to remove this category? All foods in this category will be moved to Uncategorized.')) {
+          // Move foods in this category to default
+          const updatedPresetFoods = presetFoods.map(food => {
+            if (food.categoryId === categoryId) {
+              return { ...food, categoryId: 'default' };
+            }
+            return food;
+          });
+          
+          setPresetFoods(updatedPresetFoods);
+          setCategories(categories.filter(cat => cat.id !== categoryId));
+          
+          if (activeCategory === categoryId) {
+            setActiveCategory('all');
+          }
+        }
+      };
+      
+      // Update category of a food
+      const updateFoodCategory = (foodIndex, categoryId) => {
+        const updatedPresetFoods = [...presetFoods];
+        updatedPresetFoods[foodIndex] = {
+          ...updatedPresetFoods[foodIndex],
+          categoryId: categoryId
+        };
+        
+        setPresetFoods(updatedPresetFoods);
+      };
+      
+      // Get filtered preset foods based on search and active category
+      const getFilteredPresetFoods = () => {
+        return presetFoods.filter(food => {
+          const matchesSearch = food.name.toLowerCase().includes(searchTerm.toLowerCase());
+          const matchesCategory = activeCategory === 'all' || food.categoryId === activeCategory;
+          return matchesSearch && matchesCategory;
+        });
+      };
+      
+      // Progress bar component
+      const ProgressBar = ({ value, max, label, unit }) => {
+        const percentage = Math.min(Math.max((value / max) * 100, 0), 100);
+        
+        // Color based on percentage
+        let color = 'bg-blue-500';
+        if (percentage > 100) color = 'bg-red-500';
+        else if (percentage > 90) color = 'bg-yellow-500';
+        
+        return (
+          <div className="mb-4">
+            <div className="flex justify-between mb-1">
+              <span className="text-sm font-medium">{label}</span>
+              <span className="text-sm font-medium">{value}/{max} {unit}</span>
+            </div>
+            <div className="w-full bg-gray-200 rounded-full h-2.5">
+              <div 
+                className={`${color} h-2.5 rounded-full`} 
+                style={{ width: `${percentage}%` }}
+              ></div>
+            </div>
+          </div>
+        );
+      };
+      
+      // Get category name by ID
+      const getCategoryName = (categoryId) => {
+        const category = categories.find(cat => cat.id === categoryId);
+        return category ? category.name : 'Uncategorized';
+      };
+
+      return (
+        <div className="max-w-lg mx-auto p-4">
+          <h1 className="text-2xl font-bold text-center mb-6">Minimalist calories tracker</h1>
+          
+          {/* Goals Section */}
+          <div className="bg-white shadow rounded-lg p-4 mb-6">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold">Daily Goals</h2>
+              <button 
+                onClick={() => {
+                  setTempGoals({...goals});
+                  setEditingGoals(!editingGoals);
+                }}
+                className="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-1 px-3 rounded text-sm"
+              >
+                {editingGoals ? 'Cancel' : 'Edit'}
+              </button>
+            </div>
+            
+            {editingGoals ? (
+              <div>
+                <div className="grid grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Protein (g)</label>
+                    <input
+                      type="number"
+                      name="protein"
+                      value={tempGoals.protein}
+                      onChange={handleGoalChange}
+                      className="w-full p-2 border rounded"
+                      min="0"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Carbs (g)</label>
+                    <input
+                      type="number"
+                      name="carbs"
+                      value={tempGoals.carbs}
+                      onChange={handleGoalChange}
+                      className="w-full p-2 border rounded"
+                      min="0"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Fat (g)</label>
+                    <input
+                      type="number"
+                      name="fat"
+                      value={tempGoals.fat}
+                      onChange={handleGoalChange}
+                      className="w-full p-2 border rounded"
+                      min="0"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Calories (auto)</label>
+                    <input
+                      type="number"
+                      name="calories"
+                      value={tempGoals.calories}
+                      onChange={handleGoalChange}
+                      className="w-full p-2 border rounded bg-gray-100"
+                      min="0"
+                      readOnly
+                    />
+                  </div>
+                </div>
+                <button 
+                  onClick={saveGoals} 
+                  className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded"
+                >
+                  Save Goals
+                </button>
+              </div>
+            ) : (
+              <div>
+                <ProgressBar value={totals.calories} max={goals.calories} label="Calories" unit="kcal" />
+                <ProgressBar value={totals.protein} max={goals.protein} label="Protein" unit="g" />
+                <ProgressBar value={totals.carbs} max={goals.carbs} label="Carbs" unit="g" />
+                <ProgressBar value={totals.fat} max={goals.fat} label="Fat" unit="g" />
+              </div>
+            )}
+          </div>
+          
+          {/* Add New Entry Section */}
+          <div className="bg-white shadow rounded-lg p-4 mb-6">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold">Add Food</h2>
+              <button 
+                onClick={() => setShowPresetFoods(!showPresetFoods)}
+                className="bg-blue-100 hover:bg-blue-200 text-blue-800 font-semibold py-1 px-3 rounded text-sm"
+              >
+                {showPresetFoods ? 'Hide Presets' : 'My Foods'}
+              </button>
+            </div>
+            
+            {/* Preset Foods Panel */}
+            {showPresetFoods && (
+              <div className="mb-4 p-3 bg-blue-50 rounded border border-blue-100">
+                <h3 className="font-semibold mb-2">My Saved Foods</h3>
+                
+                {/* Category and Search Controls */}
+                <div className="flex flex-col mb-3 space-y-2">
+                  {/* Search Input */}
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder="Search foods..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="w-full p-2 pl-8 border rounded text-sm"
+                    />
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 absolute left-2 top-2.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </div>
+                  
+                  {/* Category Tabs */}
+                  <div className="flex flex-wrap gap-1">
+                    <button
+                      onClick={() => setActiveCategory('all')}
+                      className={`px-2 py-1 text-xs rounded-full ${activeCategory === 'all' ? 'bg-blue-500 text-white' : 'bg-white text-blue-500 border border-blue-200'}`}
+                    >
+                      All
+                    </button>
+                    {categories.map(category => (
+                      <div key={category.id} className="flex items-center">
+                        <button
+                          onClick={() => setActiveCategory(category.id)}
+                          className={`px-2 py-1 text-xs rounded-l-full ${activeCategory === category.id ? 'bg-blue-500 text-white' : 'bg-white text-blue-500 border border-blue-200'}`}
+                        >
+                          {category.name}
+                        </button>
+                        {category.id !== 'default' && (
+                          <button
+                            onClick={() => removeCategory(category.id)}
+                            className="px-1 py-1 text-xs bg-red-100 text-red-500 border border-l-0 border-red-200 rounded-r-full hover:bg-red-200"
+                            title="Remove category"
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    {/* Add Category Button */}
+                    {showAddCategory ? (
+                      <div className="flex items-center">
+                        <input
+                          type="text"
+                          value={newCategoryName}
+                          onChange={(e) => setNewCategoryName(e.target.value)}
+                          placeholder="Category name"
+                          className="px-2 py-1 text-xs border rounded-l-full w-24"
+                        />
+                        <button
+                          onClick={addCategory}
+                          className="px-2 py-1 text-xs bg-green-500 text-white rounded-r-full"
+                        >
+                          ✓
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => setShowAddCategory(true)}
+                        className="px-2 py-1 text-xs rounded-full bg-green-100 text-green-600 border border-green-200"
+                      >
+                        + Add Category
+                      </button>
+                    )}
+                  </div>
+                </div>
+                
+                {presetFoods.length === 0 ? (
+                  <p className="text-sm text-gray-600">No saved foods yet. Add some by checking "Save as preset" when adding food.</p>
+                ) : (
+                  <div className="max-h-48 overflow-y-auto space-y-2">
+                    {getFilteredPresetFoods().map((food, index) => (
+                      <div key={index} className="flex justify-between items-center p-2 bg-white rounded border border-gray-200">
+                        <div>
+                          <p className="font-medium text-sm">{food.name}</p>
+                          <div className="flex space-x-2">
+                            <p className="text-xs text-gray-600">
+                              {food.calories} kcal | P: {food.protein}g | C: {food.carbs}g | F: {food.fat}g
+                            </p>
+                            <span className="text-xs py-0 px-1.5 bg-blue-50 text-blue-700 rounded">
+                              {getCategoryName(food.categoryId)}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex space-x-2">
+                          <select
+                            value={food.categoryId || 'default'}
+                            onChange={(e) => updateFoodCategory(index, e.target.value)}
+                            className="text-xs border rounded p-0.5"
+                            title="Change category"
+                          >
+                            {categories.map(category => (
+                              <option key={category.id} value={category.id}>{category.name}</option>
+                            ))}
+                          </select>
+                          <button 
+                            onClick={() => usePresetFood(food)}
+                            className="text-blue-600 hover:text-blue-800"
+                            title="Use this food"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            </svg>
+                          </button>
+                          <button 
+                            onClick={() => removePresetFood(index)}
+                            className="text-red-500 hover:text-red-700"
+                            title="Remove preset"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            
+            <div>
+              <div className="mb-4">
+                <label className="block text-sm font-medium mb-1">Food Name</label>
+                <input
+                  type="text"
+                  name="name"
+                  value={newEntry.name}
+                  onChange={handleEntryChange}
+                  className="w-full p-2 border rounded"
+                  placeholder="e.g., Chicken Breast"
+                />
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Protein (g)</label>
+                  <input
+                    type="number"
+                    name="protein"
+                    value={newEntry.protein}
+                    onChange={handleEntryChange}
+                    className="w-full p-2 border rounded"
+                    placeholder="g"
+                    min="0"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Carbs (g)</label>
+                  <input
+                    type="number"
+                    name="carbs"
+                    value={newEntry.carbs}
+                    onChange={handleEntryChange}
+                    className="w-full p-2 border rounded"
+                    placeholder="g"
+                    min="0"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Fat (g)</label>
+                  <input
+                    type="number"
+                    name="fat"
+                    value={newEntry.fat}
+                    onChange={handleEntryChange}
+                    className="w-full p-2 border rounded"
+                    placeholder="g"
+                    min="0"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Calories (auto)</label>
+                  <input
+                    type="number"
+                    name="calories"
+                    value={newEntry.calories}
+                    onChange={handleEntryChange}
+                    className="w-full p-2 border rounded bg-gray-100"
+                    placeholder="kcal"
+                    min="0"
+                    readOnly
+                  />
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Quantity</label>
+                  <input
+                    type="number"
+                    name="quantity"
+                    value={newEntry.quantity}
+                    onChange={handleEntryChange}
+                    className="w-full p-2 border rounded"
+                    placeholder="1"
+                    min="1"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Category</label>
+                  <select
+                    name="categoryId"
+                    value={newEntry.categoryId}
+                    onChange={handleEntryChange}
+                    className="w-full p-2 border rounded"
+                  >
+                    {categories.map(category => (
+                      <option key={category.id} value={category.id}>{category.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              
+              <div className="mb-4">
+                <div className="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="savePreset"
+                    checked={savingPreset}
+                    onChange={() => setSavingPreset(!savingPreset)}
+                    className="h-4 w-4 text-blue-600 rounded"
+                  />
+                  <label htmlFor="savePreset" className="ml-2 block text-sm text-gray-700">
+                    Save as preset
+                  </label>
+                </div>
+              </div>
+              
+              <button 
+                onClick={addEntry} 
+                className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded"
+              >
+                Add Food
+              </button>
+            </div>
+          </div>
+          
+          {/* Today's Entries Section */}
+          <div className="bg-white shadow rounded-lg p-4 mb-6">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold">Today's Food</h2>
+              {entries.length > 0 && (
+                <button 
+                  onClick={resetEntries}
+                  className="bg-red-100 hover:bg-red-200 text-red-800 font-semibold py-1 px-3 rounded text-sm"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+            
+            {entries.length === 0 ? (
+              <p className="text-gray-500 text-center py-4">No food entries yet today.</p>
+            ) : (
+              <div className="space-y-3">
+                {entries.map(entry => (
+                  <div key={entry.id} className="flex justify-between items-center p-3 bg-gray-50 rounded">
+                    <div className="flex-grow">
+                      <div className="flex justify-between">
+                        <div className="flex items-center space-x-2">
+                          <h3 className="font-medium">{entry.name}</h3>
+                          {entry.categoryId && entry.categoryId !== 'default' && (
+                            <span className="text-xs py-0 px-1.5 bg-blue-50 text-blue-700 rounded">
+                              {getCategoryName(entry.categoryId)}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs text-gray-500">
+                          {entry.timestamp ? formatTime(entry.timestamp) : 'N/A'}
+                        </span>
+                      </div>
+                      <p className="text-sm text-gray-600">
+                        {entry.calories * (entry.quantity || 1)} kcal | P: {entry.protein * (entry.quantity || 1)}g | C: {entry.carbs * (entry.quantity || 1)}g | F: {entry.fat * (entry.quantity || 1)}g
+                      </p>
+                      {entry.quantity > 1 && (
+                        <div className="flex items-center mt-1">
+                          <button 
+                            onClick={() => updateEntryQuantity(entry.id, (entry.quantity || 1) - 1)}
+                            className="text-blue-500 hover:text-blue-700 h-5 w-5 flex items-center justify-center border border-blue-200 rounded"
+                          >
+                            -
+                          </button>
+                          <span className="mx-2 text-sm font-medium">Quantity: {entry.quantity}</span>
+                          <button 
+                            onClick={() => updateEntryQuantity(entry.id, (entry.quantity || 1) + 1)}
+                            className="text-blue-500 hover:text-blue-700 h-5 w-5 flex items-center justify-center border border-blue-200 rounded"
+                          >
+                            +
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex space-x-2 ml-2">
+                      <button 
+                        onClick={() => duplicateEntry(entry)}
+                        className="text-blue-500 hover:text-blue-700"
+                        title="Add one more"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                      </button>
+                      <button 
+                        onClick={() => removeEntry(entry.id)}
+                        className="text-red-500 hover:text-red-700"
+                        title="Remove"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                
+                <div className="mt-4 pt-3 border-t">
+                  <div className="flex justify-between font-semibold">
+                    <span>Total:</span>
+                    <span>{totals.calories} kcal</span>
+                  </div>
+                  <div className="flex justify-between text-sm text-gray-600">
+                    <span>Protein:</span>
+                    <span>{totals.protein}g</span>
+                  </div>
+                  <div className="flex justify-between text-sm text-gray-600">
+                    <span>Carbs:</span>
+                    <span>{totals.carbs}g</span>
+                  </div>
+                  <div className="flex justify-between text-sm text-gray-600">
+                    <span>Fat:</span>
+                    <span>{totals.fat}g</span>
+                  </div>
+                </div>
+                
+                <div className="mt-4 pt-3 border-t">
+                  <div className="flex justify-between font-semibold">
+                    <span>Remaining:</span>
+                    <span className={remaining.calories < 0 ? 'text-red-500' : ''}>
+                      {remaining.calories} kcal
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm text-gray-600">
+                    <span>Protein:</span>
+                    <span className={remaining.protein < 0 ? 'text-red-500' : ''}>
+                      {remaining.protein}g
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm text-gray-600">
+                    <span>Carbs:</span>
+                    <span className={remaining.carbs < 0 ? 'text-red-500' : ''}>
+                      {remaining.carbs}g
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm text-gray-600">
+                    <span>Fat:</span>
+                    <span className={remaining.fat < 0 ? 'text-red-500' : ''}>
+                      {remaining.fat}g
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        
+          
+
+              {/* Data Management Section  */}
+          <div className="bg-white shadow rounded-lg p-4">
+            <h2 className="text-xl font-bold mb-4">Data</h2>
+            <div className="flex gap-2">
+              <button 
+                onClick={exportData}
+                className="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded"
+              >
+                Export Backup
+              </button>
+              <label className="flex-1">
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={(e) => importData(e.target.files[0])}
+                  className="hidden"
+                />
+                <div className="bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded text-center cursor-pointer">
+                  Import Backup
+                </div>
+              </label>
+            </div>
+          </div>
+        </div> 
+          
+      );
+    }
+
+        
+    // Render the app
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<FitnessTracker />);
+  </script>
+
+  
+</body>
+</html>
