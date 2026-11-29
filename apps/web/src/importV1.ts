@@ -1,6 +1,5 @@
-import { macrosSchema, toLocalDate } from "@calorie-tracker/shared";
+import { macrosSchema, toLocalDate, type SyncData } from "@calorie-tracker/shared";
 import { z } from "zod";
-import type { BackupData } from "./backup";
 
 const v1Food = {
   ...macrosSchema.shape,
@@ -45,7 +44,7 @@ async function v1Id(type: string, key: string | number): Promise<string> {
   ].join("-");
 }
 
-export async function convertV1(v1: z.infer<typeof v1BackupSchema>): Promise<BackupData> {
+export async function convertV1(v1: z.infer<typeof v1BackupSchema>): Promise<SyncData> {
   const exportedAt = new Date(v1.exportDate);
   const updatedAt = exportedAt.toISOString();
   const effectiveFrom = toLocalDate(exportedAt);

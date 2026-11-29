@@ -48,20 +48,32 @@ pnpm install
 pnpm dev
 ```
 
-Then open http://localhost:5173. v2 can log food, save foods as presets, show target vs actual calories for past days, and import or export backups, including backups from v1. Data is saved in the browser, but the page itself can't open offline yet and sync isn't built. To use v1, open the `index.html` in the repo root in a browser.
+Then open http://localhost:5173. v2 can log food, save foods as presets, show target vs actual calories for past days, and import or export backups, including backups from v1. Data is saved in the browser, but the page itself can't open offline yet. Sync works in local development, but can't be used online until sign-in is built. To use v1, open the `index.html` in the repo root in a browser.
 
-### Local database
+### Sync
 
-The web app doesn't use Postgres yet. It's being set up for sync and runs in Docker, so start Docker first.
+The web app works without this setup, but won't sync. Sync needs the API and Postgres. Postgres runs in Docker, so start Docker first.
 
-Copy `apps/api/.env.example` to `apps/api/.env`, then run:
+Copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to `apps/web/.env`, then run:
 
 ```
 pnpm db:up
 pnpm db:migrate
+pnpm db:seed
 ```
 
-`db:up` starts Postgres, and `db:migrate` runs any new SQL files in `apps/api/migrations`. To stop Postgres without deleting its data, run `pnpm db:down`. The login in `compose.yaml` and `.env.example` is only for local development.
+`db:up` starts Postgres, `db:migrate` runs any new SQL files in `apps/api/migrations`, and `db:seed` adds a local test user. To stop Postgres without deleting its data, run `pnpm db:down`. The login in `compose.yaml` and `.env.example` is only for local development.
+
+Run the API and web app in separate terminals:
+
+```
+pnpm dev:api
+pnpm dev
+```
+
+To try syncing two devices, open http://localhost:5173 and http://laptop.localhost:5173. The browser keeps a separate database for each address.
+
+The API and web app only accept connections from your computer, because sign-in isn't built yet. Run the API tests with `pnpm test`.
 
 ## Using v1
 

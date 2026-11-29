@@ -1,7 +1,8 @@
 import type { Category, Entry, Goal, PresetFood, SyncFields } from "@calorie-tracker/shared";
 import { Dexie, type Table } from "dexie";
 
-const syncedTables = ["categories", "presetFoods", "entries", "goals"] as const;
+/** Categories come first, because foods can refer to them. */
+export const syncedTables = ["categories", "presetFoods", "entries", "goals"] as const;
 
 export type SyncedTable = (typeof syncedTables)[number];
 
@@ -12,12 +13,22 @@ export interface OutboxRecord {
   updatedAt: string;
 }
 
+/** Where this browser is up to with sync. There's only one record. */
+export interface SyncState {
+  key: "sync";
+  /** The user this browser's data belongs to. */
+  userId: string;
+  /** The last server version this browser has downloaded. */
+  cursor: number;
+}
+
 export const db = new Dexie("calorie-tracker") as Dexie & {
   categories: Table<Category, string>;
   presetFoods: Table<PresetFood, string>;
   entries: Table<Entry, string>;
   goals: Table<Goal, string>;
   outbox: Table<OutboxRecord, [SyncedTable, string]>;
+  syncState: Table<SyncState, string>;
 };
 
 // The first field is the primary key and the rest are indexes.
@@ -41,3 +52,5 @@ db.version(2)
         .bulkAdd(items.map(({ id, updatedAt }) => ({ table, id, updatedAt })));
     }
   });
+
+db.version(3).stores({ syncState: "key" });

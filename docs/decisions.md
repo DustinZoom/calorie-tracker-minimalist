@@ -291,7 +291,7 @@ Each device needs to know what to upload and what to download. `updatedAt` canno
 
 **Decision**
 
-C for uploads and B for downloads. Each change and its outbox record are saved in one transaction. Version numbers are separate for each user, and the server handles one upload at a time for each user so changes are not missed. If the server keeps a newer version of an uploaded item, it sends that version back.
+C for uploads and B for downloads. Each change and its outbox record are saved in one transaction. Version numbers are separate for each user, and the server handles one upload at a time for each user so changes are not missed. Each download reads all the tables from one snapshot for the same reason. If the server keeps a newer version of an uploaded item, it sends that version back.
 
 **Why**
 

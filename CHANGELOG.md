@@ -23,6 +23,8 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - Each edit or delete now gets a later `updatedAt` than the version it changes, ready for sync
 - Local outbox that keeps track of changes to upload, ready for sync
 - SQL migration that adds a version counter for each user and version numbers to synced items, so devices can find new changes
+- API routes to upload and download synced data, with tests. They only work locally until sign-in is built
+- Automatic sync in the web app, with a sync status and a button to sync now. It only works in local development until sign-in is built
 
 ### Changed
 - Logging the same food twice adds two entries instead of increasing the quantity
