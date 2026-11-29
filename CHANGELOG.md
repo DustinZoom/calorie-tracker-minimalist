@@ -1,0 +1,36 @@
+# Changelog
+
+All notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased] - v2 rebuild
+
+### Added
+- pnpm monorepo workspace with `apps/web`, `apps/api` and `packages/shared`
+- Decisions log in `docs/decisions.md` (architecture, language, repo layout, package manager)
+- TODO list for planned features
+- v2 scope in `docs/scope.md`
+- Shared strict TypeScript config in `tsconfig.base.json`
+- Shared data types in `packages/shared` (category, preset food, entry, goal)
+- `goalForDate` finds the goal that applied on a given day
+- Web app (React, Vite and Tailwind) using the shared code
+- Local database using Dexie
+- Today screen to set a daily goal, log and delete food, and see totals against the goal
+- Saved foods with search and categories
+- History of past days with target vs actual calories
+- Backup export, and import for v1 and v2 backups. Files are checked with Zod, and importing the same file again doesn't create duplicates
+
+### Changed
+- Logging the same food twice adds two entries instead of increasing the quantity
+
+### Fixed
+- Deleting a food or changing its category after searching or filtering could change the wrong food in v1
+
+## [1.0.0] - 2025-12-20
+
+The original single-file version, tagged `v1-single-file`.
+
+### Added
+- Calorie and macro tracking with daily goals
+- Saved food presets with search and categories
+- JSON export and import for backups
+- Runs from one HTML file, React and Tailwind via CDN, data in localStorage, works offline

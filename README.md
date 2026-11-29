@@ -1,60 +1,70 @@
 # Minimalist Calorie Tracker
 
-A single HTML file that tracks calories and macros. I've used it daily for over a year.
-
-## What it does
-
 Track what you eat. See your macros. That's it.
 
-- Save foods you eat often
-- Search and categorize them
-- Export your data as JSON
-- Everything stays in your browser
+v1 is a single HTML file I've used every day for over a year. v2 is a rebuild in progress: still fast and offline, but with sync so the same data works on my phone and laptop.
+
+> **Status:** v2 is being built step by step. The original v1 is kept at the [`v1-single-file`](../../tree/v1-single-file) tag and still works as before.
 
 ## Why I built this
 
-I was overweight and had issue losing weights consistently at 90+kg.
+I was overweight and had trouble losing weight consistently at 90+kg.
 
-Calorie tracker I tried was bloated with features I never used. I just wanted to track my food and see my numbers.
+The calorie trackers I tried were bloated with features I never used. I just wanted to track my food and see my numbers.
 
 So I made this. One file. No server. No account.
 
-It worked well enough that I've used it every day for over a year and lost significant weight with it.(90+kg with no abs - 75kg some shapes - 70kg abs when flexed- 68kg abs when not flexed (14% bodyfat)- maintain 14% easily )
+It worked well enough that I've used it every day for over a year and lost significant weight with it. (90+kg with no abs, then 75kg with some shape, 70kg with abs when flexed, 68kg with abs when not flexed at 14% body fat, and I now maintain 14% easily.)
 
-(In general if individual only aim to be at a healthy weights without any fitness goal, i think track calorie is not needed. However if one wants to maintain at a relatively low bodyfat for a long period of time naturally without too much struggle, leveraging a tracker is a huge help)
+(In general, if someone only aims to be at a healthy weight without a fitness goal, I don't think tracking calories is needed. But if you want to stay at a relatively low body fat for a long time, naturally and without too much struggle, a tracker is a huge help.)
 
-## How to use it
+## v2 goals
 
-1. Open the HTML file in your browser
+- **Offline-first with sync.** Logging stays instant and works with no signal. Data syncs to a backend when online, so it works across devices.
+- **History of past days**, showing target vs actual calories so I can see if I was really in a deficit.
+
+The full scope is in [docs/scope.md](docs/scope.md). The reasoning behind each technical choice is in [docs/decisions.md](docs/decisions.md). Planned features are in [TODO.md](TODO.md).
+
+## Project structure
+
+```
+apps/
+  web/        React frontend (TypeScript)
+  api/        Node backend for sync (TypeScript)
+packages/
+  shared/     Types and logic shared by web and api
+docs/
+  decisions.md
+index.html    v1, the original single-file app
+```
+
+## Running locally
+
+Requires Node 22+ and pnpm.
+
+```
+pnpm install
+pnpm dev
+```
+
+Then open http://localhost:5173. v2 can log food, save foods as presets, show target vs actual calories for past days, and import or export backups, including backups from v1. Data is saved in the browser, but the page itself can't open offline yet and sync isn't built. To use v1, open the `index.html` in the repo root in a browser.
+
+## Using v1
+
+1. Open `index.html` in your browser
 2. Set your macro goals
 3. Add what you eat
-4. That's it
 
-Save foods as presets so you don't have to enter them again. Export your data occasionally so you don't lose it.
+Save foods as presets so you don't have to enter them again. Export your data occasionally so you don't lose it, since v1 keeps everything in that one browser.
 
-## Technical stuff
+Built with React and Tailwind via CDN, with data in localStorage. No build process, no npm install.
 
-- React + Tailwind via CDN
-- Data stored in localStorage
-- Works offline
+## Docs
 
-No build process. No npm install. Just open it.
-
-## Limitations
-
-- Data lives in your browser only (export to backup or move devices)
-
-## Potential updates
-
-- Food database (you enter macros manually, it might be updated in the future)
-- History tracking across days
-
-
-## Installation
-
-Download the file. Open it. Done.
-
-Or host it somewhere - GitHub Pages works fine.
+- [docs/scope.md](docs/scope.md): what v2 does and doesn't do yet
+- [docs/decisions.md](docs/decisions.md): why each technical choice was made
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version
+- [TODO.md](TODO.md): planned features
 
 ## License
 

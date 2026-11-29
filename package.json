@@ -1,0 +1,15 @@
+{
+  "name": "calorie-tracker",
+  "private": true,
+  "version": "2.0.0-dev",
+  "description": "Offline-first calorie and macro tracker with sync",
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "dev": "pnpm --filter @calorie-tracker/web dev",
+    "build": "pnpm --filter @calorie-tracker/web build",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}
