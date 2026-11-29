@@ -18,6 +18,11 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - Saved foods with search and categories
 - History of past days with target vs actual calories
 - Backup export, and import for v1 and v2 backups. Files are checked with Zod, and importing the same file again doesn't create duplicates
+- Local Postgres database using Docker Compose, not connected to the app yet
+- First SQL migration, which creates the tables for users and synced data
+- Each edit or delete now gets a later `updatedAt` than the version it changes, ready for sync
+- Local outbox that keeps track of changes to upload, ready for sync
+- SQL migration that adds a version counter for each user and version numbers to synced items, so devices can find new changes
 
 ### Changed
 - Logging the same food twice adds two entries instead of increasing the quantity

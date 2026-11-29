@@ -1,0 +1,27 @@
+# Postgres for local development only.
+name: calorie-tracker
+
+services:
+  db:
+    # Postgres 17 with the pgvector extension available for RAG later.
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: calorie_tracker
+      POSTGRES_USER: calorie_tracker
+      # Only for this local database. Never use it for a hosted one.
+      POSTGRES_PASSWORD: local_dev_only
+    ports:
+      # 127.0.0.1 means only this computer can connect.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Keeps the data when the container is removed.
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # Uses TCP, so the temporary server used during first-time setup doesn't count as ready.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "calorie_tracker", "-d", "calorie_tracker"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:

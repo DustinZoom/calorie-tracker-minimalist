@@ -7,7 +7,10 @@
   "scripts": {
     "dev": "pnpm --filter @calorie-tracker/web dev",
     "build": "pnpm --filter @calorie-tracker/web build",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @calorie-tracker/api migrate up"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

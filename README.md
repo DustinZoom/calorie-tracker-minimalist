@@ -35,6 +35,7 @@ packages/
   shared/     Types and logic shared by web and api
 docs/
   decisions.md
+compose.yaml  Local Postgres database
 index.html    v1, the original single-file app
 ```
 
@@ -48,6 +49,19 @@ pnpm dev
 ```
 
 Then open http://localhost:5173. v2 can log food, save foods as presets, show target vs actual calories for past days, and import or export backups, including backups from v1. Data is saved in the browser, but the page itself can't open offline yet and sync isn't built. To use v1, open the `index.html` in the repo root in a browser.
+
+### Local database
+
+The web app doesn't use Postgres yet. It's being set up for sync and runs in Docker, so start Docker first.
+
+Copy `apps/api/.env.example` to `apps/api/.env`, then run:
+
+```
+pnpm db:up
+pnpm db:migrate
+```
+
+`db:up` starts Postgres, and `db:migrate` runs any new SQL files in `apps/api/migrations`. To stop Postgres without deleting its data, run `pnpm db:down`. The login in `compose.yaml` and `.env.example` is only for local development.
 
 ## Using v1
 

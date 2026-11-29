@@ -180,3 +180,124 @@ Offline mode is a main component of this project.
 **Trade-offs accepted**
 
 - A bigger library than idb, with its own way of writing queries.
+
+---
+
+## 007. Database access: plain SQL
+
+**Date:** 2026-11-29
+
+**Context**
+
+The API needs to read and write synced data in Postgres. There are only a few tables and queries.
+
+**Options**
+
+- **A. Plain SQL** with the `pg` library.
+- **B. Drizzle.** Its queries look similar to SQL, and it adds TypeScript types.
+- **C. Prisma.** Simple for everyday queries, but it hides more of the SQL.
+
+**Decision**
+
+A. Plain SQL, using parameterised queries and SQL migration files.
+
+**Why**
+
+I want to build my SQL skills.
+
+**Trade-offs accepted**
+
+- TypeScript cannot check the SQL or know what a query returns, so result types need to be written by hand and queries need to be tested.
+- Migrations need a separate tool.
+
+---
+
+## 008. Separating users' data: `user_id` and composite keys
+
+**Date:** 2026-11-29
+
+**Context**
+
+Users must only be able to read and change their own data. v1 imports create IDs from the v1 data, so two users can have items with the same ID.
+
+**Options**
+
+- **A. Add `user_id` to each synced table,** with `(user_id, id)` as the primary key.
+- **B. Option A plus row-level security (RLS),** so Postgres also checks who can access each row.
+- **C. A separate database for each user.**
+
+**Decision**
+
+A. `user_id` and composite keys. RLS can be added later.
+
+**Why**
+
+I want to move quickly, so I am skipping RLS for now.
+
+**Trade-offs accepted**
+
+- Every query must filter by the signed-in user. Without RLS, a query that misses this filter could expose or change another user's data, so this needs to be tested.
+
+---
+
+## 009. Sync conflicts: last write wins
+
+**Date:** 2026-11-29
+
+**Context**
+
+Two devices can change the same item while offline, so sync needs to decide which change to keep. Times are saved in UTC, so time zones are not a problem, but a device's clock can still be wrong. If one device's clock is fast, a later edit from another device could be lost.
+
+**Options**
+
+- **A. Use device times as they are.** The latest `updatedAt` wins.
+- **B. Use the time changes reach the server.** The last change to sync wins.
+- **C. Use device times, but always move forward.** Each edit gets a later `updatedAt` than the version it is changing.
+- **D. Ask the user** which version to keep.
+
+**Decision**
+
+C. Last write wins for each item. Each edit's `updatedAt` is the later of the device's current time and the item's current `updatedAt` plus 1 millisecond. Deletes follow the same rule. If the times are the same, the server keeps its version.
+
+**Why**
+
+Keeping the most recent change is the logical choice. C is mostly accurate without adding much complexity. The other options are not reasonable for this app.
+
+**Trade-offs accepted**
+
+- If neither device has seen the other's edit, a wrong clock can still make the wrong one win.
+- The whole item is kept or replaced, so if two devices change different fields, only one change is kept.
+
+---
+
+## 010. Tracking changes: outbox and version numbers
+
+**Date:** 2026-11-29
+
+**Context**
+
+Each device needs to know what to upload and what to download. `updatedAt` cannot be used for this, because clocks can be wrong, imports can have old times and offline edits can reach the server late.
+
+**Options for uploads**
+
+- **A. Send everything each time.**
+- **B. Send items changed since the last sync,** based on `updatedAt`.
+- **C. Keep an outbox,** which is a list of changes that have not been sent.
+
+**Options for downloads**
+
+- **A. Ask for items changed since the last sync,** based on `updatedAt`.
+- **B. Use version numbers.** The server numbers each change it saves. Each device remembers the last number it downloaded, called its cursor, and asks for anything after it.
+
+**Decision**
+
+C for uploads and B for downloads. Each change and its outbox record are saved in one transaction. Version numbers are separate for each user, and the server handles one upload at a time for each user so changes are not missed. If the server keeps a newer version of an uploaded item, it sends that version back.
+
+**Why**
+
+The outbox works like Git commits that have not been pushed. Changes are saved on the device, but still need to be sent to the server.
+
+**Trade-offs accepted**
+
+- Each device needs to store an outbox and a cursor.
+- Two uploads from the same user cannot be saved at the same time.

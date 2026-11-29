@@ -1,5 +1,15 @@
 {
   "name": "@calorie-tracker/api",
   "private": true,
-  "version": "0.0.0"
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "migrate": "node --env-file=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "node-pg-migrate": "^9.0.0"
+  }
 }

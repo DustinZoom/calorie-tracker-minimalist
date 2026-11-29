@@ -9,6 +9,7 @@ import type { Table } from "dexie";
 import { z } from "zod";
 import { db } from "./db";
 import { convertV1, v1BackupSchema } from "./importV1";
+import { addToOutbox } from "./outbox";
 
 const dataShape = {
   categories: z.array(categorySchema),
@@ -57,6 +58,7 @@ async function addMissing<T extends SyncFields>(
   const existing = await table.bulkGet(items.map((item) => item.id));
   const missing = items.filter((_, index) => existing[index] === undefined);
   await table.bulkAdd(missing);
+  await addToOutbox(table, missing);
   return missing.length;
 }
 

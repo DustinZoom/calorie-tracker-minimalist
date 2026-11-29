@@ -1,11 +1,23 @@
-import type { Category, Entry, Goal, PresetFood } from "@calorie-tracker/shared";
+import type { Category, Entry, Goal, PresetFood, SyncFields } from "@calorie-tracker/shared";
 import { Dexie, type Table } from "dexie";
+
+const syncedTables = ["categories", "presetFoods", "entries", "goals"] as const;
+
+export type SyncedTable = (typeof syncedTables)[number];
+
+/** Shows that this version of an item still needs to be uploaded. */
+export interface OutboxRecord {
+  table: SyncedTable;
+  id: string;
+  updatedAt: string;
+}
 
 export const db = new Dexie("calorie-tracker") as Dexie & {
   categories: Table<Category, string>;
   presetFoods: Table<PresetFood, string>;
   entries: Table<Entry, string>;
   goals: Table<Goal, string>;
+  outbox: Table<OutboxRecord, [SyncedTable, string]>;
 };
 
 // The first field is the primary key and the rest are indexes.
@@ -16,3 +28,16 @@ db.version(1).stores({
   entries: "id, date",
   goals: "id",
 });
+
+// Each item can only be in the outbox once, so its key uses both the table and ID.
+db.version(2)
+  .stores({ outbox: "[table+id]" })
+  .upgrade(async (transaction) => {
+    // Items saved before the outbox was added haven't been uploaded.
+    for (const table of syncedTables) {
+      const items: SyncFields[] = await transaction.table(table).toArray();
+      await transaction
+        .table<OutboxRecord>("outbox")
+        .bulkAdd(items.map(({ id, updatedAt }) => ({ table, id, updatedAt })));
+    }
+  });
