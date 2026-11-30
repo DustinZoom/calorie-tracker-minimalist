@@ -18,13 +18,16 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - Saved foods with search and categories
 - History of past days with target vs actual calories
 - Backup export, and import for v1 and v2 backups. Files are checked with Zod, and importing the same file again doesn't create duplicates
-- Local Postgres database using Docker Compose, not connected to the app yet
+- Local Postgres database using Docker Compose. The API tests always use it
 - First SQL migration, which creates the tables for users and synced data
 - Each edit or delete now gets a later `updatedAt` than the version it changes, ready for sync
 - Local outbox that keeps track of changes to upload, ready for sync
 - SQL migration that adds a version counter for each user and version numbers to synced items, so devices can find new changes
 - API routes to upload and download synced data, with tests. They only work locally until sign-in is built
 - Automatic sync in the web app, with a sync status and a button to sync now. It only works in local development until sign-in is built
+- AI coach that can rate macros, rate diet quality and suggest new foods. SQL and code calculate the numbers, and each LLM reply is checked before it's shown. It doesn't use RAG yet, and only works in local development until sign-in is built
+- Separate database settings for the API tests, so they always use a local database
+- Support for hosting Postgres on Supabase. The API only connects to an online database if the address turns on encryption and the certificate check
 
 ### Changed
 - Logging the same food twice adds two entries instead of increasing the quantity

@@ -1,0 +1,751 @@
+{
+  "goals": {
+    "calories": 1646,
+    "protein": 110,
+    "carbs": 180,
+    "fat": 54
+  },
+  "entries": [
+    {
+      "name": "potato ramen samyang",
+      "calories": 492,
+      "protein": 10,
+      "carbs": 77,
+      "fat": 16,
+      "quantity": 1,
+      "categoryId": "1761482608872",
+      "id": 1795910842430,
+      "timestamp": 1795910842430
+    },
+    {
+      "name": "southern style chicken portions-aldi",
+      "calories": 329,
+      "protein": 35,
+      "carbs": 9,
+      "fat": 17,
+      "quantity": 2,
+      "categoryId": "1761482795802",
+      "id": 1795910851119,
+      "timestamp": 1795940668405
+    },
+    {
+      "name": "pepsi",
+      "calories": 109,
+      "protein": 0,
+      "carbs": 27.3,
+      "fat": 0,
+      "quantity": 3,
+      "categoryId": "1761482693394",
+      "id": 1795923762093,
+      "timestamp": 1795923763268
+    },
+    {
+      "name": "lamb leg steaks - woolworths",
+      "calories": 178,
+      "protein": 28,
+      "carbs": 3,
+      "fat": 6,
+      "quantity": 1,
+      "categoryId": "1761482795802",
+      "id": 1795940957234,
+      "timestamp": 1795940957234
+    }
+  ],
+  "presetFoods": [
+    {
+      "name": "seaweed - korean brand",
+      "calories": 24,
+      "protein": 1,
+      "carbs": 0.4,
+      "fat": 2,
+      "categoryId": "1761481946393"
+    },
+    {
+      "name": "shin ramyun",
+      "calories": 498,
+      "protein": 9.8,
+      "carbs": 81,
+      "fat": 15,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "pepsi",
+      "calories": 109,
+      "protein": 0,
+      "carbs": 27.3,
+      "fat": 0,
+      "categoryId": "1761482693394"
+    },
+    {
+      "name": "sea salt kettle",
+      "calories": 89,
+      "protein": 1,
+      "carbs": 9.9,
+      "fat": 5,
+      "categoryId": "1761481946393"
+    },
+    {
+      "name": "veggie straws - veggie",
+      "calories": 72,
+      "protein": 0.5,
+      "carbs": 9.9,
+      "fat": 3.4,
+      "categoryId": "1761481946393"
+    },
+    {
+      "name": "chicken leg fillets jap bbq - woolworths",
+      "calories": 166,
+      "protein": 22,
+      "carbs": 6.8,
+      "fat": 5.6,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "nutri grain high protein - kellogg",
+      "calories": 170,
+      "protein": 12.7,
+      "carbs": 26.2,
+      "fat": 1.6,
+      "categoryId": "1761482930799"
+    },
+    {
+      "name": "125g vanilla oat - oat ly",
+      "calories": 82,
+      "protein": 1.4,
+      "carbs": 12,
+      "fat": 3.2,
+      "categoryId": "1761482953664"
+    },
+    {
+      "name": "boneless chicken drumstick fillets - woolworths",
+      "calories": 161,
+      "protein": 17,
+      "carbs": 3,
+      "fat": 9,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "Mi Goreng",
+      "calories": 419,
+      "protein": 8.4,
+      "carbs": 59,
+      "fat": 16.6,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "thin rice crackers - woolworths",
+      "calories": 103,
+      "protein": 2,
+      "carbs": 20,
+      "fat": 1.7,
+      "categoryId": "1761481946393"
+    },
+    {
+      "name": "chicken tenderloins",
+      "calories": 130,
+      "protein": 9,
+      "carbs": 10,
+      "fat": 6,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "mexican chicken roll - woolworths",
+      "calories": 509,
+      "protein": 40,
+      "carbs": 40,
+      "fat": 21,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "chips original - smiths",
+      "calories": 103,
+      "protein": 1.3,
+      "carbs": 9.6,
+      "fat": 6.6,
+      "categoryId": "1761481946393"
+    },
+    {
+      "name": "beef steaks - woolworths",
+      "calories": 188,
+      "protein": 32.4,
+      "carbs": 3.2,
+      "fat": 5.1,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "princles original ",
+      "calories": 89,
+      "protein": 1,
+      "carbs": 10,
+      "fat": 5,
+      "categoryId": "1761481946393"
+    },
+    {
+      "name": "honey chicken chips !",
+      "calories": 130,
+      "protein": 2,
+      "carbs": 17,
+      "fat": 6,
+      "categoryId": "1761481946393"
+    },
+    {
+      "name": "香菇炖鸡面 康师傅",
+      "calories": 456,
+      "protein": 9,
+      "carbs": 60,
+      "fat": 20,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "lamb leg steaks - woolworths",
+      "calories": 178,
+      "protein": 28,
+      "carbs": 3,
+      "fat": 6,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "三鲜伊面",
+      "calories": 381,
+      "protein": 8,
+      "carbs": 49,
+      "fat": 17,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "pork medallions woolworths",
+      "calories": 222,
+      "protein": 24,
+      "carbs": 9,
+      "fat": 10,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "阿宽红油面皮",
+      "calories": 484,
+      "protein": 9,
+      "carbs": 67,
+      "fat": 20,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "chicken wings ",
+      "calories": 498,
+      "protein": 30,
+      "carbs": 27,
+      "fat": 30,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "crumbed chicken tenders - aldi",
+      "calories": 165,
+      "protein": 15,
+      "carbs": 15,
+      "fat": 5,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "coke",
+      "calories": 160,
+      "protein": 0,
+      "carbs": 40,
+      "fat": 0,
+      "categoryId": "1761482693394"
+    },
+    {
+      "name": "potato noodle ns",
+      "calories": 452,
+      "protein": 9,
+      "carbs": 68,
+      "fat": 16,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "砂锅刀削面 宛禾",
+      "calories": 506,
+      "protein": 17,
+      "carbs": 57.8,
+      "fat": 23,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "250ml sprite",
+      "calories": 68,
+      "protein": 0,
+      "carbs": 17,
+      "fat": 0,
+      "categoryId": "1761482693394"
+    },
+    {
+      "name": "southern style chicken portions-aldi",
+      "calories": 329,
+      "protein": 35,
+      "carbs": 9,
+      "fat": 17,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "pasta 1g",
+      "calories": 3,
+      "protein": 0.11,
+      "carbs": 0.74,
+      "fat": 0.01,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "bbq pork scotch fillet - aldi",
+      "calories": 296,
+      "protein": 35,
+      "carbs": 3,
+      "fat": 16,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "medium egg",
+      "calories": 73,
+      "protein": 6.3,
+      "carbs": 0,
+      "fat": 5.3,
+      "categoryId": "default"
+    },
+    {
+      "name": "pancit canton noodle - luckyme",
+      "calories": 276,
+      "protein": 7,
+      "carbs": 35,
+      "fat": 12,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "chicken tenders woolworths",
+      "calories": 180,
+      "protein": 15,
+      "carbs": 12,
+      "fat": 8,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "沙县拌面 南山婆 125g",
+      "calories": 491,
+      "protein": 11,
+      "carbs": 60,
+      "fat": 23,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "sarigomtang beef noodle - ns",
+      "calories": 498,
+      "protein": 12,
+      "carbs": 72,
+      "fat": 18,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "pork loin steaks - coles",
+      "calories": 156,
+      "protein": 25,
+      "carbs": 5,
+      "fat": 4,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "wokka golden hokkien 1g",
+      "calories": 2,
+      "protein": 0.055,
+      "carbs": 0.32,
+      "fat": 0.009,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "wokka golden hokkien 100g",
+      "calories": 159,
+      "protein": 5.5,
+      "carbs": 32.1,
+      "fat": 0.9,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "chicken portions - coles",
+      "calories": 319,
+      "protein": 32,
+      "carbs": 5,
+      "fat": 19,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "宛禾 砂锅土豆粉",
+      "calories": 535,
+      "protein": 7,
+      "carbs": 75,
+      "fat": 23,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "藤椒牛肉面 康师傅",
+      "calories": 440,
+      "protein": 7,
+      "carbs": 58,
+      "fat": 20,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "pasta 100g",
+      "calories": 349,
+      "protein": 11,
+      "carbs": 74,
+      "fat": 1,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "红烧牛肉干拌面 - 康师傅",
+      "calories": 730,
+      "protein": 10,
+      "carbs": 69,
+      "fat": 46,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "烧椒牛肉拌面 有你面",
+      "calories": 696,
+      "protein": 22,
+      "carbs": 80,
+      "fat": 32,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "samyang cheese",
+      "calories": 522,
+      "protein": 11,
+      "carbs": 79,
+      "fat": 18,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "herb garlic kangaroo steak - k-roo",
+      "calories": 151,
+      "protein": 30,
+      "carbs": 3.5,
+      "fat": 1.9,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "砂锅土豆粉+面  宛禾",
+      "calories": 558,
+      "protein": 14.5,
+      "carbs": 80,
+      "fat": 20,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "vice grains chips sour cream- so so natural",
+      "calories": 242,
+      "protein": 3.7,
+      "carbs": 32,
+      "fat": 11,
+      "categoryId": "1761481946393"
+    },
+    {
+      "name": "corn chips - oh so natural 25g",
+      "calories": 113,
+      "protein": 2,
+      "carbs": 15,
+      "fat": 5,
+      "categoryId": "1761481946393"
+    },
+    {
+      "name": "prosciutto wrapped chicken breast - aldi",
+      "calories": 317,
+      "protein": 49,
+      "carbs": 1,
+      "fat": 13,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "瓜子 20g带壳",
+      "calories": 61,
+      "protein": 2.5,
+      "carbs": 0.7,
+      "fat": 5.4,
+      "categoryId": "1761481946393"
+    },
+    {
+      "name": "Beef Peppered Steak - aldi",
+      "calories": 172,
+      "protein": 33,
+      "carbs": 1,
+      "fat": 4,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "seaweed noodle gomtang",
+      "calories": 467,
+      "protein": 11,
+      "carbs": 72,
+      "fat": 15,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "high protein oat - so good",
+      "calories": 42,
+      "protein": 2.5,
+      "carbs": 4,
+      "fat": 1.8,
+      "categoryId": "1761482953664"
+    },
+    {
+      "name": "australian skim -coles",
+      "calories": 87,
+      "protein": 8.8,
+      "carbs": 13,
+      "fat": 0,
+      "categoryId": "1761482953664"
+    },
+    {
+      "name": "1 medium banana",
+      "calories": 104,
+      "protein": 1,
+      "carbs": 25,
+      "fat": 0,
+      "categoryId": "1789174734767"
+    },
+    {
+      "name": "potato ramen samyang",
+      "calories": 492,
+      "protein": 10,
+      "carbs": 77,
+      "fat": 16,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "两掺 - 宛禾 ",
+      "calories": 556,
+      "protein": 14,
+      "carbs": 80,
+      "fat": 20,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "soy regular - So Good",
+      "calories": 31,
+      "protein": 1.6,
+      "carbs": 2.4,
+      "fat": 1.7,
+      "categoryId": "1761482953664"
+    },
+    {
+      "name": "过桥米线 - 云品鲜",
+      "calories": 655,
+      "protein": 19,
+      "carbs": 102,
+      "fat": 19,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "黑豆浆 - 京造",
+      "calories": 89,
+      "protein": 8,
+      "carbs": 3,
+      "fat": 5,
+      "categoryId": "1761482953664"
+    },
+    {
+      "name": "瓜子 14g带壳 ",
+      "calories": 34,
+      "protein": 1.7,
+      "carbs": 0.1,
+      "fat": 3,
+      "categoryId": "1761481946393"
+    },
+    {
+      "name": "牛骨意面 - paldo",
+      "calories": 461,
+      "protein": 10,
+      "carbs": 76,
+      "fat": 13,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "Mandarin medium ",
+      "calories": 40,
+      "protein": 0,
+      "carbs": 10,
+      "fat": 0,
+      "categoryId": "1789174734767"
+    },
+    {
+      "name": "breast strips -lilydale ",
+      "calories": 193,
+      "protein": 21,
+      "carbs": 16,
+      "fat": 5,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "lamb leg steaks - coles",
+      "calories": 147,
+      "protein": 21.2,
+      "carbs": 2,
+      "fat": 6,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "beef steaks coles",
+      "calories": 213,
+      "protein": 31,
+      "carbs": 2,
+      "fat": 9,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "gomtang - paldo",
+      "calories": 479,
+      "protein": 12,
+      "carbs": 74,
+      "fat": 15,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "aussie style ",
+      "calories": 114,
+      "protein": 10,
+      "carbs": 5,
+      "fat": 6,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "chicken thigh steaks - aldi",
+      "calories": 184,
+      "protein": 20,
+      "carbs": 8,
+      "fat": 8,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "beef strips - zues street greek",
+      "calories": 190,
+      "protein": 22,
+      "carbs": 3,
+      "fat": 10,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "Dekopon medium ",
+      "calories": 140,
+      "protein": 0,
+      "carbs": 35,
+      "fat": 0,
+      "categoryId": "1789174734767"
+    },
+    {
+      "name": "chicken schnitzels - woolworths",
+      "calories": 241,
+      "protein": 23,
+      "carbs": 17,
+      "fat": 9,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "High Protein Chicken Tenders ",
+      "calories": 333,
+      "protein": 41.6,
+      "carbs": 9.6,
+      "fat": 14.2,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "邱师傅羊肉卷- 估算 100g",
+      "calories": 225,
+      "protein": 17,
+      "carbs": 1,
+      "fat": 17,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "Chicken Breast Steaks Sweet Soy -Woolworths",
+      "calories": 142,
+      "protein": 27,
+      "carbs": 4,
+      "fat": 2,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "crowns mint - monarc",
+      "calories": 201,
+      "protein": 3,
+      "carbs": 27,
+      "fat": 9,
+      "categoryId": "1761481946393"
+    },
+    {
+      "name": "蘑菇面 - 有你一面",
+      "calories": 522,
+      "protein": 28,
+      "carbs": 80,
+      "fat": 10,
+      "categoryId": "1761482608872"
+    },
+    {
+      "name": "Chicken Breast Strips Smokey - woolworths",
+      "calories": 126,
+      "protein": 27,
+      "carbs": 0,
+      "fat": 2,
+      "categoryId": "1761482795802"
+    },
+    {
+      "name": "chip blackstone 28g",
+      "calories": 133,
+      "protein": 1.7,
+      "carbs": 15,
+      "fat": 7.3,
+      "categoryId": "1761481946393"
+    },
+    {
+      "name": "Steggles Chicken Breast Schnitzel ",
+      "calories": 179,
+      "protein": 16.9,
+      "carbs": 12.6,
+      "fat": 6.8,
+      "categoryId": "1761482795802"
+    }
+  ],
+  "categories": [
+    {
+      "id": "default",
+      "name": "Uncategorized"
+    },
+    {
+      "id": "1761481946393",
+      "name": "snacks"
+    },
+    {
+      "id": "1761482608872",
+      "name": "noodles"
+    },
+    {
+      "id": "1761482693394",
+      "name": "drink"
+    },
+    {
+      "id": "1761482795802",
+      "name": "meats"
+    },
+    {
+      "id": "1761482930799",
+      "name": "oats"
+    },
+    {
+      "id": "1761482953664",
+      "name": "milk"
+    },
+    {
+      "id": "1784357563597",
+      "name": "sauce"
+    },
+    {
+      "id": "1789174734767",
+      "name": "fruits"
+    }
+  ],
+  "exportDate": "2026-11-30T03:28:32.536Z"
+}

@@ -1,3 +1,4 @@
+export * from "./coach";
 export * from "./dates";
 export * from "./goals";
 export * from "./history";

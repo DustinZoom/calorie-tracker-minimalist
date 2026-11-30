@@ -30,7 +30,7 @@ The full scope is in [docs/scope.md](docs/scope.md). The reasoning behind each t
 ```
 apps/
   web/        React frontend (TypeScript)
-  api/        Node backend for sync (TypeScript)
+  api/        Node backend for sync and the AI coach (TypeScript)
 packages/
   shared/     Types and logic shared by web and api
 docs/
@@ -48,7 +48,7 @@ pnpm install
 pnpm dev
 ```
 
-Then open http://localhost:5173. v2 can log food, save foods as presets, show target vs actual calories for past days, and import or export backups, including backups from v1. Data is saved in the browser, but the page itself can't open offline yet. Sync works in local development, but can't be used online until sign-in is built. To use v1, open the `index.html` in the repo root in a browser.
+Then open http://localhost:5173. v2 can log food, save foods as presets, show target vs actual calories for past days, and import or export backups, including backups from v1. Data is saved in the browser, but the page itself can't open offline yet. Sync and the AI coach work in local development, but can't be used online until sign-in is built. To use v1, open the `index.html` in the repo root in a browser.
 
 ### Sync
 
@@ -73,7 +73,43 @@ pnpm dev
 
 To try syncing two devices, open http://localhost:5173 and http://laptop.localhost:5173. The browser keeps a separate database for each address.
 
-The API and web app only accept connections from your computer, because sign-in isn't built yet. Run the API tests with `pnpm test`.
+The API and web app only accept connections from your computer, because sign-in isn't built yet.
+
+The API tests always use the local database in `apps/api/.env.test`, even if `.env` uses an online one. Start it with `pnpm db:up`, update it with `pnpm db:migrate:test`, then run `pnpm test`.
+
+### Using Supabase (optional)
+
+The API can use a Supabase database instead of the local one. Supabase only hosts Postgres, so all requests still go through the API.
+
+1. Turn off the Data API in Supabase, and turn on SSL enforcement if it's available.
+2. Before creating any tables, run this in Supabase's SQL editor. It stops Supabase's API roles from automatically getting access to new tables and sequences:
+
+   ```sql
+   ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+     REVOKE ALL ON TABLES FROM anon, authenticated, service_role;
+   ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+     REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;
+   ```
+
+3. Set `DATABASE_URL` in `apps/api/.env` to the session pooler address (port 5432), and add this to the end:
+
+   ```
+   ?sslmode=verify-full&sslrootcert=certs/supabase-ca.crt
+   ```
+
+4. For a new database, run `pnpm db:migrate`. A test user isn't added automatically, because `pnpm db:seed` only works with a local database.
+
+The API won't start with an online database unless the address turns on encryption and the certificate check.
+
+If you've already used sync, don't switch to an empty database. Move the data and version numbers together, because each browser's cursor depends on them.
+
+### AI coach
+
+The coach can rate your macros, rate your diet quality and suggest new foods. SQL and code calculate the numbers, and an LLM writes the feedback and suggests foods. Code then removes suggestions that match foods you already have. It doesn't use RAG yet.
+
+Set up sync first. Then create a Groq API key, add it to `LLM_API_KEY` in `apps/api/.env` and restart the API. If your `.env` doesn't have the `LLM_` settings, copy them from `.env.example`. Never commit the key or put it in the web app.
+
+Each feature only sends the data it needs to the LLM. Your weight isn't saved or sent. The tests use a fake LLM, so they don't need a key.
 
 ## Using v1
 

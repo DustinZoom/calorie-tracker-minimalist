@@ -301,3 +301,70 @@ The outbox works like Git commits that have not been pushed. Changes are saved o
 
 - Each device needs to store an outbox and a cursor.
 - Two uploads from the same user cannot be saved at the same time.
+
+---
+
+## 011. RAG models: local embeddings and a hosted LLM
+
+**Date:** 2026-11-29
+
+**Context**
+
+RAG needs an embedding model for search and an LLM to write answers. My PC has 16 GB of RAM and no separate graphics card, so it can run a small embedding model, but a local LLM would probably be slow.
+
+**Options**
+
+- **A. Run both locally.**
+- **B. Local embeddings and a hosted LLM.**
+- **C. Use hosted models for both.**
+
+**Decision**
+
+B. Start with the Groq free plan for development. The LLM address, model and key will be settings on the server. The free limits and training policy need to be checked before using it.
+
+**Why**
+
+The Groq free plan seems good for now, and we can still change it later.
+
+**Trade-offs accepted**
+
+- It needs internet, and free limits can change.
+- Some data is sent to another company. I am happy to use my own food data for development, but other users need to know what is sent.
+- Changing the embedding model means creating new embeddings for all the documents.
+
+---
+
+## 012. Online database: Supabase
+
+**Date:** 2026-11-30
+
+**Context**
+
+Postgres runs in Docker on my laptop, so Docker has to be running whenever I use sync or the coach. The API stays on my laptop until sign-in is built, so it needs to reach an online database from different networks. The database is small (about 9 MB), and I want to keep using plain SQL.
+
+I checked the options from campus. The network blocks Neon's website and does not have IPv6. It allowed connections to Supabase's Sydney database service over IPv4.
+
+**Options**
+
+- **A. Supabase.** Has Sydney servers and a free IPv4 connection through its session pooler.
+- **B. Neon.** Has Sydney servers, but its website is blocked on campus.
+- **C. Aiven.** Has a free plan, but does not let me choose the region.
+- **D. Azure.** Its network rules would be harder to manage while my laptop moves between networks. The free offer lasts 12 months and may not include my student account.
+
+**Decision**
+
+A. Supabase, used only to host Postgres. All requests will go through my API, and Supabase's Data API will be turned off. This does not decide where the API will be hosted.
+
+**Why**
+
+I will mostly use the app on campus, so the database needs to work there.
+
+**Trade-offs accepted**
+
+- A free project can pause if it is not used enough.
+- The database can be reached over the internet, so it needs an encrypted connection and a strong password.
+- The app uses standard Postgres features, which should make it easier to change hosts. Moving would still need care, because the data and version numbers must stay together.
+
+**When to review it**
+
+When the API goes online, check that Supabase still meets the app's needs for cost, speed and security.

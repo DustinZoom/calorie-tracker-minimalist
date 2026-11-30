@@ -1,4 +1,5 @@
 import pg from "pg";
+import { checkDatabaseUrl } from "./databaseUrl";
 
 const { DATE, TIMESTAMPTZ } = pg.types.builtins;
 
@@ -9,9 +10,13 @@ pg.types.setTypeParser(DATE, (value) => value);
 const parseTime = pg.types.getTypeParser(TIMESTAMPTZ);
 pg.types.setTypeParser(TIMESTAMPTZ, (value) => parseTime(value).toISOString());
 
-if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
-
-export const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+export const pool = new pg.Pool({
+  connectionString: checkDatabaseUrl(process.env.DATABASE_URL),
+  // Leaves room for migrations, because each connection also uses one from the host's pooler.
+  max: 5,
+  // Stops requests waiting forever if the database can't be reached.
+  connectionTimeoutMillis: 10_000,
+});
 
 // Without this, losing an unused connection would stop the API.
 pool.on("error", (error) => console.error("Database connection error:", error));

@@ -1,20 +1,25 @@
 import { useState } from "react";
 import { SyncStatus } from "./components/SyncStatus";
 import { BackupPage } from "./pages/BackupPage";
+import { CoachPage } from "./pages/CoachPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { TodayPage } from "./pages/TodayPage";
 import { useToday } from "./useToday";
 
-// Sync only works in local development until sign-in is built.
+// Sync and the coach only work in local development until sign-in is built.
 const devUserId: string | undefined = import.meta.env.DEV
   ? import.meta.env.VITE_DEV_USER_ID
   : undefined;
 
-const pages = ["Today", "History", "Backup"] as const;
+type Page = "Today" | "History" | "Coach" | "Backup";
+
+const pages: Page[] = devUserId
+  ? ["Today", "History", "Coach", "Backup"]
+  : ["Today", "History", "Backup"];
 
 export function App() {
   const today = useToday();
-  const [page, setPage] = useState<(typeof pages)[number]>("Today");
+  const [page, setPage] = useState<Page>("Today");
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-4">
@@ -40,6 +45,7 @@ export function App() {
       <main>
         {page === "Today" && <TodayPage today={today} />}
         {page === "History" && <HistoryPage today={today} />}
+        {page === "Coach" && devUserId && <CoachPage userId={devUserId} today={today} />}
         {page === "Backup" && <BackupPage />}
       </main>
     </div>

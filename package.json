@@ -13,6 +13,7 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @calorie-tracker/api migrate up",
+    "db:migrate:test": "pnpm --filter @calorie-tracker/api migrate:test up",
     "db:seed": "pnpm --filter @calorie-tracker/api seed"
   },
   "devDependencies": {
