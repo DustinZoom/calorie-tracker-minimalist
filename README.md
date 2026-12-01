@@ -41,14 +41,14 @@ index.html    v1, the original single-file app
 
 ## Running locally
 
-Requires Node 22+ and pnpm.
+Requires Node 22 and pnpm.
 
 ```
 pnpm install
 pnpm dev
 ```
 
-Then open http://localhost:5173. v2 can log food, save foods as presets, show target vs actual calories for past days, and import or export backups, including backups from v1. Data is saved in the browser, but the page itself can't open offline yet. Sync, sign-in, demos and the AI coach only work in local development until usage limits are built. To use v1, open the `index.html` in the repo root in a browser.
+Then open http://localhost:5173. v2 can log food, save foods as presets, show target vs actual calories for past days, and import or export backups, including backups from v1. Data is saved in the browser, but the page itself can't open offline yet. Sync, sign-in, demos and the AI coach only work in local development until the API is ready to go online. To use v1, open the `index.html` in the repo root in a browser.
 
 ### Sync
 
@@ -58,10 +58,10 @@ Copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to `
 
 ```
 pnpm db:up
-pnpm db:migrate
+pnpm db:migrate:local
 ```
 
-`db:up` starts Postgres, and `db:migrate` runs any new SQL files in `apps/api/migrations`. To stop Postgres without deleting its data, run `pnpm db:down`. The login in `compose.yaml` and `.env.example` is only for local development.
+`db:up` starts Postgres. `db:migrate:local` runs any new SQL files in `apps/api/migrations` on the local database, and sets up the API's limited login. If your `.env` still uses the old local login, copy the new `DATABASE_URL` from `.env.example`. To stop Postgres without deleting its data, run `pnpm db:down`. The logins in `compose.yaml`, `.env.example` and `.env.test` are only for local development.
 
 Run the API and web app in separate terminals:
 
@@ -70,9 +70,9 @@ pnpm dev:api
 pnpm dev
 ```
 
-The API and web app only accept connections from your computer until usage limits are built.
+The API and web app only accept connections from your computer until the API is ready to go online.
 
-The API tests always use the local database in `apps/api/.env.test`, even if `.env` uses an online one. Start it with `pnpm db:up`, update it with `pnpm db:migrate:test`, then run `pnpm test`.
+The API tests always use the local database in `apps/api/.env.test`, even if `.env` uses an online one. Start it with `pnpm db:up`, update it with `pnpm db:migrate:local`, then run `pnpm test`. The tests run the API with its limited login, so they fail if it's missing any access.
 
 ### Sign-in
 
@@ -107,17 +107,45 @@ The API can use a Supabase database instead of the local one. All food data stil
      REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;
    ```
 
-3. Set `DATABASE_URL` in `apps/api/.env` to the session pooler address (port 5432), and add this to the end:
+3. Copy `apps/api/.env.migrate.example` to `apps/api/.env.migrate`. Set `ADMIN_DATABASE_URL` to the session pooler address (port 5432), and add this to the end:
 
    ```
    ?sslmode=verify-full&sslrootcert=certs/supabase-ca.crt
    ```
 
-4. Run `pnpm db:migrate` for a new database, or when new migrations are added.
+4. Run `pnpm db:migrate` for a new database, or when new migrations are added. If the API needs to use a new table, add its permissions, turn on row-level security and add policies.
+5. Copy the same address, including the ending, to `DATABASE_URL` in `apps/api/.env`. Change the username from `postgres.<project-ref>` to `calorie_tracker_api.<project-ref>`. Replace the password with a new random one that's at least 32 characters long and only uses letters, numbers, `_` and `-`.
+6. Run `pnpm db:login` to set that password on Supabase, then restart the API. To change the password later, update it in `.env` and do this step again.
+
+Only the API's limited login should be in `.env` and on the API's host. Keep the admin login in `.env.migrate` on your computer. The API gives a warning if its login has too much access, and won't start with it in production.
 
 The API won't start with an online database unless the address turns on encryption and the certificate check.
 
 If you've already used sync, don't switch to an empty database. Move the data and version numbers together, because each browser's cursor depends on them.
+
+### Vercel
+
+`pnpm build:vercel` puts the web app and API in `.vercel/output`, which is the folder Vercel deploys. `vercel.json` tells Vercel to run it. For now, the API and sign-in only work in local development and private Vercel previews. The API won't run in production yet.
+
+1. Push `vercel.json` before adding the project to Vercel. Otherwise, Vercel could publish the files in the repo root.
+2. Import the repo with the root directory left as the repo root. The first deployment of `main` is a production one, so its API won't run. Before sharing any links, turn on Vercel Authentication for **All Deployments**, so only you can open them.
+3. Make sure access to system environment variables is turned on. The API needs `VERCEL_ENV`.
+4. Add these variables for **Preview** only:
+   - **Secret:** `DATABASE_URL` and `LLM_API_KEY`
+   - **Config:** `SUPABASE_URL`, `LLM_BASE_URL`, `LLM_MODEL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_HCAPTCHA_SITE_KEY` if CAPTCHA is on
+
+   For `DATABASE_URL`, use the limited login, but change the port from 5432 to **6543** for the transaction pooler. Keep the rest of the address the same. Never add `ADMIN_DATABASE_URL`.
+5. Push to a branch other than `main` to make a preview. Add its branch URL, ending with `/**`, to Supabase's redirect URLs so GitHub sign-in works.
+
+### Deleting old demos
+
+Migration 0004 adds `delete_old_demos()`, which deletes demos that are more than a day old. On Supabase, turn on `pg_cron` and run this to schedule it every hour:
+
+```sql
+SELECT cron.schedule('delete-old-demos', '17 * * * *', 'SELECT public.delete_old_demos()');
+```
+
+It deletes each old demo's data and user, along with old anonymous accounts that don't have a demo. It doesn't delete GitHub accounts or their data.
 
 ### AI coach
 

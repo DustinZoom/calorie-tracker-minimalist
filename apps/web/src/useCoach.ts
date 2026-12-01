@@ -48,7 +48,7 @@ export function useCoach<T>(path: string, userId: string, schema: z.ZodType<T>) 
       setResult(await askCoach(path, userId, body, schema));
     } catch (error) {
       if (error instanceof CoachRequestError) setError(error.message);
-      else if (error instanceof SignInError) setError("Please sign in again to use the coach.");
+      else if (error instanceof SignInError) setError("Your sign-in or demo has ended, so you can't use the coach.");
       else setError("Couldn't get an answer. Please try again.");
     } finally {
       setLoading(false);

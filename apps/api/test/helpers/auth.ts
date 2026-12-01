@@ -1,7 +1,7 @@
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWTPayload } from "jose";
 import { randomUUID } from "node:crypto";
 import { createTokenVerifier } from "../../src/auth";
-import { pool } from "../../src/db";
+import { adminPool } from "./db";
 
 // Signs tokens with a test key, so the tests run the real token checks without Supabase.
 export const ISSUER = "https://test.supabase.co/auth/v1";
@@ -46,7 +46,7 @@ const authUserIds = new Map<string, string>();
 export async function addLinkedUser(userId: string): Promise<void> {
   const authUserId = randomUUID();
   authUserIds.set(userId, authUserId);
-  await pool.query("INSERT INTO users (id, auth_user_id) VALUES ($1, $2)", [userId, authUserId]);
+  await adminPool.query("INSERT INTO users (id, auth_user_id) VALUES ($1, $2)", [userId, authUserId]);
 }
 
 export async function authHeader(userId: string | undefined): Promise<Record<string, string>> {

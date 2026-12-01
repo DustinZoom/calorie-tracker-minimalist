@@ -1,4 +1,4 @@
-import type { Category, PresetFood } from "@calorie-tracker/shared";
+import { MAX_NAME_LENGTH, type Category, type PresetFood } from "@calorie-tracker/shared";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState, type FormEvent } from "react";
 import { addCategory, deleteCategory, deletePreset, setPresetCategory } from "../data";
@@ -85,6 +85,7 @@ export function PresetPanel({ categories, onUse }: Props) {
             aria-label="New category name"
             placeholder="New category"
             className="w-36 rounded border border-gray-300 p-2 text-sm"
+            maxLength={MAX_NAME_LENGTH}
             value={newCategory}
             onChange={(event) => setNewCategory(event.target.value)}
           />

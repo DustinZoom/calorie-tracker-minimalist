@@ -1,5 +1,5 @@
 import type { FoodShare, Macros } from "@calorie-tracker/shared";
-import { withTransaction } from "./db";
+import { withUser } from "./db";
 
 /** Averages from fewer days than this aren't shown. */
 const MIN_DAYS_FOR_AVERAGE = 3;
@@ -10,7 +10,7 @@ const MAX_DIET_FOODS = 20;
 /** Gets the current goal and the average for the 7 days before today. */
 export async function getMacroData(userId: string, today: string) {
   // One snapshot, so the goal and food match even if a sync happens partway through.
-  return withTransaction("REPEATABLE READ", async (client) => {
+  return withUser(userId, "REPEATABLE READ", async (client) => {
     // This is the SQL version of goalForDate.
     const goals = await client.query<Macros>(
       `SELECT calories, protein, carbs, fat
@@ -56,7 +56,7 @@ export async function getMacroData(userId: string, today: string) {
 
 /** Gets each food's share of the last 7 days, including today. */
 export async function getDietData(userId: string, today: string) {
-  return withTransaction("REPEATABLE READ", async (client) => {
+  return withUser(userId, "REPEATABLE READ", async (client) => {
     const period = `user_id = $1 AND deleted_at IS NULL
       AND date >= $2::date - 6 AND date <= $2::date`;
 
@@ -100,7 +100,7 @@ export async function getDietData(userId: string, today: string) {
 
 /** Gets the names of all logged and saved foods, with the most recent first. */
 export async function getKnownFoods(userId: string): Promise<string[]> {
-  return withTransaction("READ COMMITTED", async (client) => {
+  return withUser(userId, "READ COMMITTED", async (client) => {
     const { rows } = await client.query<{ name: string }>(
       `SELECT min(name) AS name
       FROM (

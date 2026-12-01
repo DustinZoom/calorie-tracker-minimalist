@@ -1,17 +1,23 @@
 import { accountSchema } from "@calorie-tracker/shared";
 import type { Session } from "@supabase/auth-js";
 import { useEffect, useState } from "react";
+import { z } from "zod";
 import { switchAccount } from "../account";
 import { auth, fetchWithToken, signInWithGitHub } from "../auth";
 import { Captcha } from "../components/Captcha";
 
 const captchaSiteKey: string | undefined = import.meta.env.VITE_HCAPTCHA_SITE_KEY;
 
+const errorSchema = z.object({ error: z.string() });
+
 /** An error with a message that's safe to show the user. */
 class WelcomeError extends Error {}
 
 /** Gets the app's user from the API, saves it and opens the app. */
 async function openAccount(session: Session, response: Response) {
+  if (response.status === 429) {
+    throw new WelcomeError(errorSchema.parse(await response.json()).error);
+  }
   if (!response.ok) throw new Error(`Opening the account failed with status ${response.status}`);
   const account = accountSchema.parse(await response.json());
   switchAccount({ ...account, authUserId: session.user.id });
@@ -116,7 +122,7 @@ export function WelcomePage() {
         </button>
         <p className="text-sm text-gray-600">
           No sign-up needed. You'll get your own copy of the app with my real saved foods and goals.
-          Most of the food history is made up.
+          Most of the food history is made up. Demos are deleted after about a day.
         </p>
 
         {showCaptcha && captchaSiteKey && (

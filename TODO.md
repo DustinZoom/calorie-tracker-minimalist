@@ -27,14 +27,25 @@ Before the API goes online:
 - [x] **Link my account.** Sign in with GitHub, check the account is mine, then link it to my existing data.
 - [x] **Check my account.** Sign in, then check that food logged in my own browser reaches Supabase.
 - [x] **Build the demo.** Let people try v2 with sample data without signing up. Keep each person's demo data separate, and support a CAPTCHA.
-- [ ] **Finish the demo.** Starting one works with Supabase. It now saves 241 items, so check how long it takes. Replace the made-up days once I have a few weeks of real food history in v2. CAPTCHA is off for local testing, so turn hCaptcha back on, add its site key and test it before the demo goes online. Limit how many demos can be started, and delete old demo accounts and their data.
-- [ ] **Limits.** Limit how often each user can use the coach, and set an overall limit, because one person can start several demos. Limit other requests too. Tell people what data is sent to the LLM.
-- [ ] **Database login.** Give the API its own login with limited access. The current one can bypass row-level security.
-- [ ] **Backups.** Set up and test database backups.
+- [ ] **Finish the demo.** Starting one works with Supabase. It now saves 241 items, which took 4.3 seconds on Supabase. Save them in groups to make demos start faster. Replace the made-up days once I have a few weeks of real food history in v2. CAPTCHA is off for local testing, so turn hCaptcha back on, add its site key and test it before the demo goes online.
+- [x] **Schedule demo cleanup on Supabase.** Run migration 0004, test `delete_old_demos()`, then schedule it to run every hour.
+- [ ] **Check demo cleanup.** The first scheduled run worked. Make sure the first old demos are deleted after a day.
+- [x] **Build usage limits.** Limit coach use, new demos, the size of each demo and requests from each account. Tell people what data is sent to the LLM (decision 015).
+- [ ] **Limit requests by IP address.** This also covers people who aren't signed in. Use Vercel's free IP limit for the API routes. People on campus may share an IP address, so don't set it too low.
+- [x] **Build the limited database login.** Give the API only the access it needs, and test the app with it. Migration 0005 has run on Supabase (decision 016).
+- [x] **Switch to the limited login.** Set its password, update `.env`, and test it on Supabase. The admin login is now only in `.env.migrate`.
+- [ ] **Check the limited login in the app.** Try sync, a new demo and the coach.
+- [x] **Row-level security.** Make Postgres check which user's data each query can access, as well as our SQL. It's on in Supabase (decision 017).
+- [x] **Turn on SSL enforcement.** Supabase rejects unencrypted connections, and the API still works.
+- [ ] **Network restrictions.** Check whether Supabase's network restrictions would work with Vercel, because its addresses may change.
+- [x] **Test restoring a backup.** Two Supabase backups restored into an empty database. All 13 checks matched each time, covering the rows, structure, functions and RLS.
+- [ ] **Regular backups.** Make backups easy to repeat, or run them automatically, and store a copy somewhere else. After migration 0006, the `calorie_tracker_api` role must be created before restoring. Current backups don't include the API's permissions, sign-in accounts or the cleanup schedule, so write down how to set them up again and test the whole recovery with the API.
 
 Then:
 
-- [ ] **Hosting.** Choose where to host the API and web app, and use HTTPS. Check that they work on campus. Free Supabase projects pause after a week of inactivity, so plan for that too.
+- [x] **Choose a host and make the Vercel build.** Use Vercel's Sydney region and Supabase's transaction pooler (decision 018). The build works on my PC.
+- [ ] **Deploy a private preview.** Follow the README. Check that the API uses Sydney, routes work, and sign-in, sync, the coach, demos and the security headers all work on Vercel.
+- [ ] **Go live.** Once everything here is done, allow the API and sign-in to work in production. Add Vercel's IP limit and check its terms. Plan for free Supabase projects pausing after a week of inactivity.
 - [ ] **CI/CD.** Run the tests, typecheck and build before each deployment.
 - [ ] **Monitoring.** Track errors, slow requests and LLM usage, without logging personal data.
 - [ ] **Final checks.** Make sure users can't access each other's data, and test the demo and sync on my phone and laptop.
@@ -66,5 +77,7 @@ The first version of the coach is built, without RAG:
 ## Later
 
 - [ ] **Meal plan agent.** Suggest a few plans for today from my saved foods that fit my calorie and macro targets, within about 50 calories. A search algorithm finds the plans, and an AI agent can use it as a tool.
-- [ ] **Row-level security.** Make Postgres check who can access each row, as a backup to the API's checks.
 - [ ] **Computer vision food logging.** Take a photo of a meal and get suggested foods and macros to confirm.
+- [ ] **Body proportions for lifting.** Use front and side photos to estimate my torso, thigh, shin and arm proportions, then explain how they could affect my deadlift. Try pose estimation first, on the device so the photos don't need to be uploaded. Compare the results with tape measurements and an LLM that can read images. Amazon's BodyM dataset has front and side outlines with body measurements, but it's for non-commercial use. Check its licence, and whether its measurements include torso and leg length. In one study of 47 people new to deadlifting, people with longer torsos for their height lifted more with sumo than conventional. Thigh length didn't predict which style they did better with. Give suggestions to try, not a definite answer.
+- [ ] **One-rep max calculator.** Estimate my max from a set of several reps. Use standard formulas, not AI. Show a range, and say that estimates are less accurate for sets with lots of reps.
+- [ ] **Training programs.** Replace my powerlifting spreadsheets. Plan exercises, weights, reps and dates, log what I did, and adjust later sessions if I miss reps. Use clear rules that can be tested. This could use the one-rep max calculator.

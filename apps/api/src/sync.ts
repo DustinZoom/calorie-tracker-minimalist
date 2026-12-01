@@ -6,7 +6,8 @@ import {
   type UploadResult,
 } from "@calorie-tracker/shared";
 import type { PoolClient } from "pg";
-import { withTransaction } from "./db";
+import { withUser } from "./db";
+import { LimitError, MAX_DEMO_CHANGES } from "./limits";
 import {
   categoriesTable,
   entriesTable,
@@ -33,7 +34,7 @@ async function find<T>(
 
 /**
  * Saves newer changes and returns the server's version of any item it didn't change.
- * Must run in a transaction.
+ * Must run in a transaction for this user, because of row-level security.
  */
 export async function saveChanges(
   client: PoolClient,
@@ -41,8 +42,8 @@ export async function saveChanges(
   data: SyncData,
 ): Promise<UploadResult> {
   // Locks the user's row until the transaction ends, so their uploads are saved one at a time.
-  const { rows } = await client.query<{ last_version: number }>(
-    "SELECT last_version FROM users WHERE id = $1 FOR UPDATE",
+  const { rows } = await client.query<{ last_version: number; is_demo: boolean }>(
+    "SELECT last_version, is_demo FROM users WHERE id = $1 FOR UPDATE",
     [userId],
   );
   if (!rows[0]) throw new Error("User not found");
@@ -76,20 +77,25 @@ export async function saveChanges(
     goals: await saveItems(goalsTable, data.goals),
   };
 
+  // Every saved change adds one to the version. This error cancels the whole upload.
+  if (rows[0].is_demo && version > MAX_DEMO_CHANGES) {
+    throw new LimitError("This demo has reached its limit. Please start a new one.");
+  }
+
   await client.query("UPDATE users SET last_version = $2 WHERE id = $1", [userId, version]);
 
   return { kept };
 }
 
 export async function upload(userId: string, data: SyncData): Promise<UploadResult> {
-  return withTransaction("READ COMMITTED", (client) => saveChanges(client, userId, data));
+  return withUser(userId, "READ COMMITTED", (client) => saveChanges(client, userId, data));
 }
 
 /** Returns the next changes after the cursor, in version order. */
 export async function download(userId: string, after: number): Promise<DownloadResult> {
   // REPEATABLE READ makes all four queries use the same snapshot. Otherwise, an upload could
   // finish between them, and the cursor could move past a change we haven't read.
-  return withTransaction("REPEATABLE READ", async (client) => {
+  return withUser(userId, "REPEATABLE READ", async (client) => {
     function findChanges<T>(table: SyncTable<T>) {
       // One more than the limit shows whether there are more changes.
       return find(

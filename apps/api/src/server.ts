@@ -1,11 +1,13 @@
-import { createApp } from "./app";
-import { createSupabaseVerifier } from "./auth";
+import { startApp } from "./startApp";
 
-// Only this computer can connect. Don't change this until usage limits are built.
+// This is only for local development, so only this computer can connect.
+// Vercel uses vercel.ts instead.
 const HOST = "127.0.0.1";
 const PORT = 3000;
 
-createApp(createSupabaseVerifier(process.env.SUPABASE_URL)).listen(PORT, HOST, (error) => {
+const app = await startApp();
+
+app.listen(PORT, HOST, (error) => {
   if (error) throw error;
   console.log(`API running at http://${HOST}:${PORT}`);
 });

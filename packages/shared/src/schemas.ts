@@ -4,10 +4,13 @@ import type { Category, Entry, Goal, Macros, PresetFood } from "./types";
 // Types don't exist at runtime, so these check data that comes from outside the app.
 // Each schema is also compared with its type in types.ts during the type-check.
 
+/** Stops very long names from filling the database or using up the LLM limit. */
+export const MAX_NAME_LENGTH = 200;
+
 /** Always has milliseconds, so times can be compared as text. */
 const time = z.iso.datetime({ precision: 3 });
 const amount = z.number().nonnegative();
-const name = z.string().min(1);
+const name = z.string().min(1).max(MAX_NAME_LENGTH);
 
 const syncFields = {
   id: z.uuid(),

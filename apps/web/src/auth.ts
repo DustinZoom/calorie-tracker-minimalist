@@ -6,11 +6,13 @@ const supabaseUrl: string | undefined = import.meta.env.VITE_SUPABASE_URL;
 const publishableKey: string | undefined = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 /**
- * Handles sign-in. It's null in production until the API has usage limits, or if sign-in
- * isn't set up. Without it, the app only saves data in this browser.
+ * Handles sign-in. It only works in local development and Vercel previews until the API
+ * is ready to go online. Otherwise, or if sign-in isn't set up, it's null. Without it, the app only saves data in this browser.
  */
 export const auth: InstanceType<typeof AuthClient> | null =
-  import.meta.env.DEV && supabaseUrl && publishableKey
+  (import.meta.env.DEV || import.meta.env.VERCEL_ENV === "preview") &&
+  supabaseUrl &&
+  publishableKey
     ? new AuthClient({
         url: new URL("/auth/v1", supabaseUrl).href,
         headers: { apikey: publishableKey },
@@ -68,6 +70,9 @@ export async function fetchAsAccount(
   }
 
   const response = await fetchWithToken(path, data.session.access_token, body, timeoutMs);
-  if (response.status === 401) throw new SignInError("The API didn't accept the sign-in");
+  // A 403 means the account can't use the app anymore, such as when a demo has been deleted.
+  if (response.status === 401 || response.status === 403) {
+    throw new SignInError("The API didn't accept this account");
+  }
   return response;
 }

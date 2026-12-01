@@ -8,13 +8,12 @@ import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { createApp } from "../src/app";
 import { createSupabaseVerifier } from "../src/auth";
-import { pool } from "../src/db";
 import { createDemoData } from "../src/demoData";
+import { DAILY_LIMITS } from "../src/limits";
 import { createToken, ISSUER, verifyToken } from "./helpers/auth";
+import { adminPool as pool, closePools } from "./helpers/db";
 
 // These tests use the local database. They only delete the users they create.
-const databaseHost = new URL(process.env.DATABASE_URL ?? "").hostname;
-assert.ok(["127.0.0.1", "localhost"].includes(databaseHost), "Tests need a local database");
 
 const authUserIds: string[] = [];
 let server: Server;
@@ -27,7 +26,13 @@ async function startApp(verify = verifyToken) {
   return { started, url };
 }
 
+/** Lets the tests run many times a day. Only this file starts demos through the API. */
+async function resetDemoCount() {
+  await pool.query("DELETE FROM usage_counts WHERE name = 'demos'");
+}
+
 before(async () => {
+  await resetDemoCount();
   ({ started: server, url: baseUrl } = await startApp());
 });
 
@@ -43,7 +48,7 @@ after(async () => {
     );
   }
   await pool.query("DELETE FROM users WHERE auth_user_id = ANY($1::uuid[])", [authUserIds]);
-  await pool.end();
+  await closePools();
 });
 
 function newAuthUser(): string {
@@ -209,6 +214,28 @@ test("starting a demo twice at the same time only creates one", async () => {
 
   const { changes } = (await (await get("/sync/changes?after=0", token)).json()) as DownloadResult;
   assert.equal(changes.goals.length, createDemoData(new Date(), -660).goals.length);
+});
+
+test("too many demos can't be started in one day", async () => {
+  const existingUser = newAuthUser();
+  const existingToken = await anonymousToken(existingUser);
+  assert.equal((await startDemo(existingToken)).status, 200);
+
+  await pool.query(
+    `UPDATE usage_counts SET count = $1
+    WHERE name = 'demos' AND day = (now() AT TIME ZONE 'UTC')::date`,
+    [DAILY_LIMITS.demosStarted],
+  );
+
+  const authUserId = newAuthUser();
+  const response = await startDemo(await anonymousToken(authUserId));
+  assert.equal(response.status, 429);
+  assert.match(((await response.json()) as { error: string }).error, /Too many demos/);
+  assert.equal(await countUsers(authUserId), 0);
+
+  // Opening an existing demo again still works.
+  assert.equal((await startDemo(existingToken)).status, 200);
+  await resetDemoCount();
 });
 
 test("rejects an invalid demo request without creating a user", async () => {

@@ -31,7 +31,14 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - Supabase sign-in with GitHub for the owner. The API checks access tokens and only allows accounts linked to a user in the app. It replaces the local test user
 - Demos that don't need a sign-up. Each visitor gets a separate browser database with a copy of my 88 saved foods and my goals. The 21 days of history use those foods, but most of the days are made up. hCaptcha support helps stop spam
 - Sync and coach requests check that the page is using the signed-in account, so changing accounts in another tab can't send data to the wrong one
-- Sync, sign-in, demos and the coach only work in local development until usage limits are built
+- Daily limits for the coach and starting new demos. The coach has a limit for each account and one for all demos together, and deleting a demo doesn't reset any limits
+- Limits on the size of each demo, the length of food names and how many requests each account can make a minute
+- A database function that deletes demos, their data and their sign-in accounts after about a day. On Supabase, it's scheduled to run every hour
+- A limited database login for the API. It can only use the tables and columns it needs, and can't delete data. Migrations use a separate admin login, and the tests run the API with its limited login
+- Row-level security, so Postgres only lets the API use the current user's data, even if a query forgets its user filter. The API can only add demo users
+- A Vercel build for the web app and API, using Vercel's Sydney region. It isn't deployed yet
+- Security headers, including a Content Security Policy that limits which scripts can run and which sites the app can connect to
+- Sync, sign-in, demos and the coach only work in local development and private Vercel previews. The API won't run in production yet
 
 ### Changed
 - Logging the same food twice adds two entries instead of increasing the quantity

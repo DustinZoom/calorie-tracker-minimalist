@@ -15,12 +15,10 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { createApp } from "../src/app";
-import { pool } from "../src/db";
 import { addLinkedUser, authHeader, verifyToken } from "./helpers/auth";
+import { adminPool as pool, closePools } from "./helpers/db";
 
 // These tests use the local database. They only delete the users they create.
-const databaseHost = new URL(process.env.DATABASE_URL ?? "").hostname;
-assert.ok(["127.0.0.1", "localhost"].includes(databaseHost), "Tests need a local database");
 
 const testUsers: string[] = [];
 let server: Server;
@@ -41,7 +39,7 @@ after(async () => {
     await pool.query(`DELETE FROM ${table} WHERE user_id = ANY($1::uuid[])`, [testUsers]);
   }
   await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [testUsers]);
-  await pool.end();
+  await closePools();
 });
 
 async function createUser(): Promise<string> {
@@ -369,13 +367,30 @@ test("downloads don't miss changes while uploads are being saved", async () => {
   assert.deepEqual(downloaded.sort(), ids.sort());
 });
 
-test("won't start in production without usage limits", () => {
-  const previous = process.env.NODE_ENV;
-  process.env.NODE_ENV = "production";
+test("only runs locally and in Vercel previews until it's ready", () => {
+  const { NODE_ENV, VERCEL_ENV } = process.env;
+
+  function setEnvironment(nodeEnv: string | undefined, vercelEnv: string | undefined) {
+    for (const [name, value] of [["NODE_ENV", nodeEnv], ["VERCEL_ENV", vercelEnv]] as const) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+
   try {
-    assert.throws(() => createApp(verifyToken), /until usage limits are built/);
+    for (const [nodeEnv, vercelEnv] of [
+      ["production", undefined],
+      ["production", "production"],
+      [undefined, "production"],
+      ["production", "something-else"],
+    ] as const) {
+      setEnvironment(nodeEnv, vercelEnv);
+      assert.throws(() => createApp(verifyToken), /isn't ready to run in production/);
+    }
+
+    setEnvironment("production", "preview");
+    assert.doesNotThrow(() => createApp(verifyToken));
   } finally {
-    if (previous === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = previous;
+    setEnvironment(NODE_ENV, VERCEL_ENV);
   }
 });

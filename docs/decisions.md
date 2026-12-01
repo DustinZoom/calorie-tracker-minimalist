@@ -444,3 +444,159 @@ I want people to try the demo using a sample account, without signing up. The re
 **When to review it**
 
 If other people need permanent accounts, or Supabase no longer meets the app's needs.
+
+---
+
+## 015. Usage limits and deleting old demos
+
+**Date:** 2026-12-01
+
+**Context**
+
+Anyone can start a demo without signing up. Without limits, one person could start several demos, use up Groq's free limit or fill the database. Groq's free plan allows 200,000 tokens a day for this model. Demos also need to be deleted, because Supabase doesn't delete old anonymous accounts automatically.
+
+**Options**
+
+- **A. Keep all the limits in memory.** This is simple, but they would reset when the API restarts. They also wouldn't work properly if the API ran on more than one server.
+- **B. Keep daily limits in Postgres.** They stay the same after a restart and work across servers, but each use needs a database query.
+- **C. Use another service, such as Redis.** It's often used for this, but it would be another service to run.
+
+Old demos could be deleted by the API or by a scheduled job in the database.
+
+**Decision**
+
+B. Keep daily limits in Postgres. Each use is added and checked in one SQL statement, so requests that arrive together can't go over the limit. The counts aren't linked to users, so deleting a demo doesn't reset them.
+
+The daily limits are 20 coach requests for me, 6 for each demo and 40 for all demos together. Up to 50 demos can be started each day. The limit of 120 requests a minute for each account is kept in memory. Each demo can have up to 1,000 saved changes, including its sample data.
+
+A scheduled database job will delete demos that are more than a day old, so it doesn't need the API to be running. The API also won't need access to Supabase's sign-in tables, so it can have a more limited login later.
+
+**Why**
+
+There should be usage limits and a way to delete old demos. Deleting each demo after a day is fine.
+
+**Trade-offs accepted**
+
+- Daily limits reset at midnight UTC, not midnight in Melbourne.
+- Failed LLM requests count towards the daily limits, because they can still use tokens.
+- The request limit resets when the API restarts, and only works properly with one server. Limits by IP address still need to be added with hosting.
+- Someone could use up the shared demo limits and stop other people from using the demo or its coach for the rest of the day. A CAPTCHA makes this harder, but can't completely prevent it.
+- The coach limits should usually fit Groq's free plan, but long requests could still reach Groq's limit first.
+- Demos are checked every hour, and any being used are skipped until the next check. They might last a little longer than a day.
+
+**When to review it**
+
+After checking how many demos and tokens are used online, or if the API runs on more than one server.
+
+---
+
+## 016. Limited database login for the API
+
+**Date:** 2026-12-01
+
+**Context**
+
+The API used Supabase's `postgres` login. It can delete any of the app's tables, change sign-in accounts and scheduled jobs, and bypass row-level security. If someone took over the API or found its database password, they would have all of that access. The API doesn't need it.
+
+**Options**
+
+- **A. Keep using the admin login.** This is simple, but a problem in the API could affect the whole database.
+- **B. Use a limited login for the API and a separate admin login for migrations.** The API only gets the access it needs, but new tables and columns also need permissions.
+
+**Decision**
+
+B. The API will use `calorie_tracker_api`. It can read, add and update the app's data, but can't delete rows. It can only update certain columns, so it can't link an account to an existing user, change whether a user is a demo, or move an item to another user.
+
+Migrations use a separate admin login that the API never loads. The tests run the API with its limited login, so they fail if it's missing access that they use. The API warns if its login has too much access, and won't start with it in production.
+
+A script sets the API's password. It turns the password into the value Postgres saves, so the actual password isn't sent to the database or saved in its logs.
+
+**Why**
+
+I need to make sure the database is secure.
+
+**Trade-offs accepted**
+
+- Each new table needs permissions. A new column needs them too if the API updates it, or if it's in `users`.
+- There are two database logins to look after, and the admin login must never be used by the API.
+- The limited login can still read every user's data, and change or mark it as deleted. It can also add users. Our SQL keeps each user's data separate, and row-level security would add another check.
+
+**When to review it**
+
+When adding row-level security, or if the API needs more access.
+
+---
+
+## 017. Row-level security
+
+**Date:** 2026-12-01
+
+**Context**
+
+The limited login can still use every user's data. Our SQL keeps each user's data separate, but if one query forgot its user filter, someone could see another person's data. I skipped row-level security (RLS) earlier to finish v2 faster. The API's login can't bypass RLS now, so RLS can protect against that mistake.
+
+**Options**
+
+- **A. Only use filters in our SQL.** This is simple, but one mistake could show someone another person's data.
+- **B. Use our SQL filters and RLS.** Postgres checks each row too, but the API has to tell it who the current user is.
+- **C. Use a separate database login for each user.** This keeps users separate, but adds a lot more logins and connections to manage.
+
+**Decision**
+
+B. The API sets the current user at the start of each transaction. RLS only lets it use that user's rows, and the setting is cleared when the transaction ends, so it can't affect the next request. If no user is set, the API can't see any user data.
+
+Finding the user for a sign-in account uses a separate setting, which only gives access to that account's row in `users`. The API can only add demo users. Some usage counts are shared by all demos, so the API can use all of them.
+
+The admin login and scheduled cleanup bypass RLS. The API warns if a table it can use doesn't have RLS on, and won't start in production.
+
+**Why**
+
+I need to make sure the database is secure.
+
+**Trade-offs accepted**
+
+- Each user transaction needs an extra query. Finding an account now needs its own transaction, so each API request has a few more database round trips.
+- If the API needs to use a new table, it needs RLS and policies. If a setting is missing, data is hidden instead of causing a clear error.
+- RLS protects against mistakes in our queries. It can't fully protect the data if someone takes over the API or can run any SQL with its login, because they could choose another user.
+
+**When to review it**
+
+When adding tables or letting users share data, or if the extra queries make the API slow.
+
+---
+
+## 018. Hosting: Vercel
+
+**Date:** 2026-12-01
+
+**Context**
+
+The web app and API need HTTPS and their own address. The database is in Sydney, so the API should be close to it. The coach can take up to a minute, and the demo should open quickly. It also needs to be cheap.
+
+**Options**
+
+- **A. Vercel.** The Hobby plan is free. It has a Sydney region, supports Express, allows requests of up to 300 seconds, and includes one IP limit rule. Each API copy can handle several requests, but it may be paused, and more than one copy may run.
+- **B. Fly.io.** Has a Sydney region and can keep the API running, so it needs fewer code changes. Its smallest always-on options cost about US$2.19 to $3.69 a month, plus data.
+- **C. Render or Railway.** Neither has a Sydney region. Render's free plan can take about a minute to wake up.
+- **D. Google Cloud Run or Azure Container Apps.** Cloud Run has a Sydney region, and Azure lists Australia East. They need more setup, and I couldn't check Cloud Run's prices.
+
+**Decision**
+
+A. Use Vercel for now. One project will host the web app and API at the same address, and the API will run in Sydney. The first version will be a private preview, and the API won't run in production until it's ready.
+
+The API will use Supabase's transaction pooler. The row-level security settings end with each transaction, so they won't carry over to other requests that use the same connection. All 10 security checks passed through this pooler, and 40 mixed requests kept users' data separate.
+
+**Why**
+
+I have used Vercel before, and I wanted a host that suits this project.
+
+**Trade-offs accepted**
+
+- The API may take longer to start if it hasn't been used recently. This still needs to be tested.
+- The limit for requests from each account is kept in memory, so it isn't shared between API copies. The daily limits are in Postgres, so they are. Vercel's IP limit will help too, but people on the same network may share an IP address.
+- Hobby has usage limits. I still need to check its terms, and that it lets me choose Sydney.
+- Vercel needs its own build files. The app still uses Express, so it can move to another host.
+
+**When to review it**
+
+After testing the preview, or if the API is too slow or Hobby's limits don't suit the app.

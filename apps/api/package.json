@@ -6,12 +6,16 @@
   "scripts": {
     "dev": "tsx watch --env-file=.env src/server.ts",
     "test": "node --env-file=.env.test --import tsx --test \"test/*.test.ts\"",
+    "build:vercel": "tsx scripts/build-vercel.ts",
     "typecheck": "tsc",
-    "migrate": "node --env-file=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js",
-    "migrate:test": "node --env-file=.env.test node_modules/node-pg-migrate/bin/node-pg-migrate.js"
+    "migrate": "node --env-file=.env.migrate node_modules/node-pg-migrate/bin/node-pg-migrate.js --database-url-var ADMIN_DATABASE_URL",
+    "migrate:local": "node --env-file=.env.test node_modules/node-pg-migrate/bin/node-pg-migrate.js --database-url-var ADMIN_DATABASE_URL",
+    "login": "node --env-file=.env.migrate --env-file=.env --import tsx scripts/set-api-login.ts",
+    "login:local": "node --env-file=.env.test --import tsx scripts/set-api-login.ts"
   },
   "dependencies": {
     "@calorie-tracker/shared": "workspace:*",
+    "@vercel/functions": "^3.12.0",
     "express": "^5.3.0",
     "jose": "6.2.18",
     "pg": "^8.23.1",
@@ -21,6 +25,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.7",
     "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
     "node-pg-migrate": "^9.0.0",
     "tsx": "^4.23.15"
   }

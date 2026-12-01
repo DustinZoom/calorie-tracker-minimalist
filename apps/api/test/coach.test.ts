@@ -12,13 +12,12 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, test } from "node:test";
 import { createApp } from "../src/app";
-import { pool } from "../src/db";
+import { DAILY_LIMITS } from "../src/limits";
 import { addLinkedUser, authHeader, verifyToken } from "./helpers/auth";
+import { adminPool as pool, closePools } from "./helpers/db";
 
 // These tests use a fake LLM, so they don't need a key or use any of the real limit.
 // They use the local database, and only delete the users they create.
-const databaseHost = new URL(process.env.DATABASE_URL ?? "").hostname;
-assert.ok(["127.0.0.1", "localhost"].includes(databaseHost), "Tests need a local database");
 
 const TODAY = "2026-11-30";
 const TEST_KEY = "test-key-not-real";
@@ -99,7 +98,10 @@ after(async () => {
     await pool.query(`DELETE FROM ${table} WHERE user_id = ANY($1::uuid[])`, [testUsers]);
   }
   await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [testUsers]);
-  await pool.end();
+  await pool.query("DELETE FROM usage_counts WHERE name = ANY($1::text[])", [
+    testUsers.map((id) => `coach:${id}`),
+  ]);
+  await closePools();
 });
 
 async function createUser(): Promise<string> {
@@ -505,4 +507,38 @@ test("doesn't use the LLM without a known user, valid request and enough data", 
   assert.equal((await ask("diet", user, { today: TODAY })).status, 422);
 
   assert.equal(llmRequests.length, 0);
+});
+
+test("stops using the LLM at the daily limit, and missing data doesn't count", async () => {
+  const user = await createUser();
+  assert.equal((await ask("diet", user, { today: TODAY })).status, 422);
+
+  await pool.query(
+    `INSERT INTO usage_counts (name, day, count)
+    VALUES ($1, (now() AT TIME ZONE 'UTC')::date, $2)`,
+    [`coach:${user}`, DAILY_LIMITS.ownerCoach - 1],
+  );
+  await addEntry(user, "rice", { calories: 200, protein: 4, carbs: 45, fat: 0 });
+
+  // Failed LLM requests count, because they can still use tokens.
+  llmReply = { status: 500, body: {} };
+  assert.equal((await ask("diet", user, { today: TODAY })).status, 502);
+  assert.equal(llmRequests.length, 1);
+
+  const response = await ask("diet", user, { today: TODAY });
+  assert.equal(response.status, 429);
+  assert.match(((await response.json()) as { error: string }).error, /today's coach limit/);
+  assert.equal(llmRequests.length, 1);
+});
+
+test("long food names can't make the prompt too long", async () => {
+  const user = await createUser();
+  for (let i = 0; i < 30; i++) await addPreset(user, `${i} ${"x".repeat(190)}`);
+  llmReply = completion(JSON.stringify({ protein: [], carbs: [] }));
+  await getResult("food-ideas", user, { avoid: "" });
+
+  const content = llmRequests[0]?.body.messages.find((message) => message.role === "user")?.content;
+  const { knownFoods } = JSON.parse(content ?? "") as { knownFoods: string[] };
+  assert.ok(knownFoods.length > 0);
+  assert.ok(knownFoods.join("").length <= 4000);
 });

@@ -10,7 +10,7 @@ export function SyncStatus({ account }: { account: SavedAccount }) {
     synced: "Synced",
     failed: unsent > 0 ? `Not synced, ${unsent} unsent` : "Not synced",
     signedOut: account.isDemo
-      ? "This demo can't sync anymore. Leave it to start a new one."
+      ? "This demo has ended. Leave it to start a new one."
       : "Sign in again to sync",
   };
 

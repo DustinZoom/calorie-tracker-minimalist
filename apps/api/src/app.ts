@@ -11,6 +11,8 @@ import { z } from "zod";
 import { createDemo, findAccount } from "./accounts";
 import { requireAccount, requireToken, type VerifyToken } from "./auth";
 import { getFoodIdeas, rateDiet, rateMacros } from "./coach";
+import { checkReadyToRun } from "./environment";
+import { LimitError, limitRequests } from "./limits";
 import { CoachError } from "./llm";
 import { download, upload } from "./sync";
 
@@ -41,6 +43,11 @@ const handleError: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
 
+  if (error instanceof LimitError) {
+    res.status(429).json({ error: error.message });
+    return;
+  }
+
   if (error instanceof z.ZodError || isInvalidDataError(error)) {
     res.status(400).json({ error: "Invalid data" });
     return;
@@ -58,9 +65,7 @@ const handleError: ErrorRequestHandler = (error, _req, res, next) => {
 };
 
 export function createApp(verifyToken: VerifyToken) {
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("The API can't run in production until usage limits are built");
-  }
+  checkReadyToRun();
 
   const app = express();
   app.disable("x-powered-by");
@@ -72,7 +77,7 @@ export function createApp(verifyToken: VerifyToken) {
   });
 
   // Check the user before reading what they sent.
-  app.use(["/account", "/sync", "/coach"], requireToken(verifyToken));
+  app.use(["/account", "/sync", "/coach"], requireToken(verifyToken), limitRequests());
   app.use(["/sync", "/coach"], requireAccount, express.json({ limit: "1mb" }));
 
   app.get("/account", requireAccount, (_req, res) => {
@@ -105,15 +110,15 @@ export function createApp(verifyToken: VerifyToken) {
   });
 
   app.post("/coach/macros", async (req, res) => {
-    res.json(await rateMacros(res.locals.userId, macrosRequestSchema.parse(req.body)));
+    res.json(await rateMacros(res.locals.account, macrosRequestSchema.parse(req.body)));
   });
 
   app.post("/coach/diet", async (req, res) => {
-    res.json(await rateDiet(res.locals.userId, dietRequestSchema.parse(req.body)));
+    res.json(await rateDiet(res.locals.account, dietRequestSchema.parse(req.body)));
   });
 
   app.post("/coach/food-ideas", async (req, res) => {
-    res.json(await getFoodIdeas(res.locals.userId, foodIdeasRequestSchema.parse(req.body)));
+    res.json(await getFoodIdeas(res.locals.account, foodIdeasRequestSchema.parse(req.body)));
   });
 
   app.use(handleError);

@@ -4,16 +4,21 @@
   "version": "2.0.0-dev",
   "description": "Offline-first calorie and macro tracker with sync",
   "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "pnpm --filter @calorie-tracker/web dev",
     "build": "pnpm --filter @calorie-tracker/web build",
+    "build:vercel": "pnpm build && pnpm --filter @calorie-tracker/api build:vercel",
     "dev:api": "pnpm --filter @calorie-tracker/api dev",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @calorie-tracker/api migrate up",
-    "db:migrate:test": "pnpm --filter @calorie-tracker/api migrate:test up"
+    "db:login": "pnpm --filter @calorie-tracker/api run login",
+    "db:migrate:local": "pnpm --filter @calorie-tracker/api migrate:local up && pnpm --filter @calorie-tracker/api run login:local"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

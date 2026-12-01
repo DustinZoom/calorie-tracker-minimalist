@@ -1,4 +1,4 @@
-import type { Category, PresetFood } from "@calorie-tracker/shared";
+import { MAX_NAME_LENGTH, type Category, type PresetFood } from "@calorie-tracker/shared";
 import { useState, type FormEvent } from "react";
 import { logFood } from "../data";
 import { CategorySelect } from "./CategorySelect";
@@ -55,6 +55,7 @@ export function EntryForm({ categories, preset }: Props) {
           <input
             className="mt-1 w-full rounded border border-gray-300 p-2"
             required
+            maxLength={MAX_NAME_LENGTH}
             value={name}
             onChange={(event) => setName(event.target.value)}
           />

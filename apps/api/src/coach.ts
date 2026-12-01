@@ -1,6 +1,7 @@
 import {
   feedbackSchema,
   foodIdeasSchema,
+  type Account,
   type DailyMacros,
   type DietRequest,
   type DietResult,
@@ -13,10 +14,14 @@ import {
 } from "@calorie-tracker/shared";
 import { getDietData, getKnownFoods, getMacroData } from "./coachData";
 import { DIET_PROMPT, FOOD_IDEAS_PROMPT, MACROS_PROMPT } from "./coachPrompts";
+import { addCoachUse } from "./limits";
 import { askLlm, CoachError } from "./llm";
 
 /** Keeps the prompt short. Suggestions are still compared with every known food. */
 const MAX_KNOWN_FOODS_IN_PROMPT = 150;
+
+/** Stops long names from using up the LLM limit. */
+const MAX_KNOWN_FOODS_LENGTH = 4000;
 
 /** The LLM suggests more than this, in case some aren't new. */
 const MAX_IDEAS_PER_TYPE = 3;
@@ -54,16 +59,18 @@ function getPercentOfGoal(average: Macros, goal: Macros) {
 }
 
 export async function rateMacros(
-  userId: string,
+  account: Account,
   { today, weightKg, phase, strengthTraining }: MacrosRequest,
 ): Promise<MacrosResult> {
-  const { goal, average, daysLogged } = await getMacroData(userId, today);
+  const { goal, average, daysLogged } = await getMacroData(account.userId, today);
   if (!goal && !average) {
     throw new CoachError(422, "Set a goal, or log food on at least 3 of the last 7 days.");
   }
 
   const dailyGoal = goal && getDailyMacros(goal, weightKg);
   const dailyAverage = average && getDailyMacros(average, weightKg);
+
+  await addCoachUse(account);
 
   // Don't add the weight, macro totals or calories here. Someone could use the totals
   // and the amounts per kg to work out the user's weight.
@@ -84,8 +91,8 @@ export async function rateMacros(
   return { goal: dailyGoal, average: dailyAverage, daysLogged, feedback };
 }
 
-export async function rateDiet(userId: string, { today }: DietRequest): Promise<DietResult> {
-  const { daysLogged, foods } = await getDietData(userId, today);
+export async function rateDiet(account: Account, { today }: DietRequest): Promise<DietResult> {
+  const { daysLogged, foods } = await getDietData(account.userId, today);
   if (daysLogged === 0) throw new CoachError(422, "Log some food first.");
 
   const roundedFoods = foods.map((food) => ({
@@ -97,6 +104,7 @@ export async function rateDiet(userId: string, { today }: DietRequest): Promise<
     fatPercent: round(food.fatPercent),
   }));
 
+  await addCoachUse(account);
   const feedback = await askLlm(feedbackSchema, DIET_PROMPT, { daysLogged, foods: roundedFoods });
 
   return { daysLogged, foods: roundedFoods, feedback };
@@ -130,14 +138,24 @@ function getNewIdeas(ideas: FoodIdea[], knownFoods: string[]): FoodIdea[] {
   return newIdeas.slice(0, MAX_IDEAS_PER_TYPE);
 }
 
+/** Takes as many of the most recent foods as fit within both limits. */
+function getFoodsForPrompt(knownFoods: string[]): string[] {
+  let length = 0;
+  return knownFoods.slice(0, MAX_KNOWN_FOODS_IN_PROMPT).filter((name) => {
+    length += name.length;
+    return length <= MAX_KNOWN_FOODS_LENGTH;
+  });
+}
+
 export async function getFoodIdeas(
-  userId: string,
+  account: Account,
   { avoid }: FoodIdeasRequest,
 ): Promise<FoodIdeas> {
-  const knownFoods = await getKnownFoods(userId);
+  const knownFoods = await getKnownFoods(account.userId);
 
+  await addCoachUse(account);
   const ideas = await askLlm(foodIdeasSchema, FOOD_IDEAS_PROMPT, {
-    knownFoods: knownFoods.slice(0, MAX_KNOWN_FOODS_IN_PROMPT),
+    knownFoods: getFoodsForPrompt(knownFoods),
     avoid,
   });
 
