@@ -1,5 +1,6 @@
 import type { Category, Entry, Goal, PresetFood, SyncFields } from "@calorie-tracker/shared";
 import { Dexie, type Table } from "dexie";
+import { currentAccount } from "./account";
 
 /** Categories come first, because foods can refer to them. */
 export const syncedTables = ["categories", "presetFoods", "entries", "goals"] as const;
@@ -22,7 +23,12 @@ export interface SyncState {
   cursor: number;
 }
 
-export const db = new Dexie("calorie-tracker") as Dexie & {
+// Each demo has its own database, so its data can't mix with the owner's data.
+const databaseName = currentAccount?.isDemo
+  ? `calorie-tracker-demo-${currentAccount.userId}`
+  : "calorie-tracker";
+
+export const db = new Dexie(databaseName) as Dexie & {
   categories: Table<Category, string>;
   presetFoods: Table<PresetFood, string>;
   entries: Table<Entry, string>;

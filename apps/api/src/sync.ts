@@ -31,49 +31,58 @@ async function find<T>(
   return rows.map(({ version, ...item }) => ({ version, item }));
 }
 
-/** Saves newer changes and returns the server's version of any item it didn't change. */
-export async function upload(userId: string, data: SyncData): Promise<UploadResult> {
-  return withTransaction("READ COMMITTED", async (client) => {
-    // Locks the user's row until the transaction ends, so their uploads are saved one at a time.
-    const { rows } = await client.query<{ last_version: number }>(
-      "SELECT last_version FROM users WHERE id = $1 FOR UPDATE",
-      [userId],
-    );
-    if (!rows[0]) throw new Error("User not found");
-    let version = rows[0].last_version;
+/**
+ * Saves newer changes and returns the server's version of any item it didn't change.
+ * Must run in a transaction.
+ */
+export async function saveChanges(
+  client: PoolClient,
+  userId: string,
+  data: SyncData,
+): Promise<UploadResult> {
+  // Locks the user's row until the transaction ends, so their uploads are saved one at a time.
+  const { rows } = await client.query<{ last_version: number }>(
+    "SELECT last_version FROM users WHERE id = $1 FOR UPDATE",
+    [userId],
+  );
+  if (!rows[0]) throw new Error("User not found");
+  let version = rows[0].last_version;
 
-    async function saveItems<T extends SyncFields>(table: SyncTable<T>, items: T[]): Promise<T[]> {
-      const kept: T[] = [];
+  async function saveItems<T extends SyncFields>(table: SyncTable<T>, items: T[]): Promise<T[]> {
+    const kept: T[] = [];
 
-      for (const item of items) {
-        const result = await client.query(table.save, [userId, version + 1, ...table.values(item)]);
+    for (const item of items) {
+      const result = await client.query(table.save, [userId, version + 1, ...table.values(item)]);
 
-        if (result.rowCount === 1) {
-          version += 1;
-        } else {
-          const current = await find(client, table, "WHERE user_id = $1 AND id = $2", [
-            userId,
-            item.id,
-          ]);
-          kept.push(...current.map((row) => row.item));
-        }
+      if (result.rowCount === 1) {
+        version += 1;
+      } else {
+        const current = await find(client, table, "WHERE user_id = $1 AND id = $2", [
+          userId,
+          item.id,
+        ]);
+        kept.push(...current.map((row) => row.item));
       }
-
-      return kept;
     }
 
-    // Categories go first, because foods can refer to them.
-    const kept: SyncData = {
-      categories: await saveItems(categoriesTable, data.categories),
-      presetFoods: await saveItems(presetFoodsTable, data.presetFoods),
-      entries: await saveItems(entriesTable, data.entries),
-      goals: await saveItems(goalsTable, data.goals),
-    };
+    return kept;
+  }
 
-    await client.query("UPDATE users SET last_version = $2 WHERE id = $1", [userId, version]);
+  // Categories go first, because foods can refer to them.
+  const kept: SyncData = {
+    categories: await saveItems(categoriesTable, data.categories),
+    presetFoods: await saveItems(presetFoodsTable, data.presetFoods),
+    entries: await saveItems(entriesTable, data.entries),
+    goals: await saveItems(goalsTable, data.goals),
+  };
 
-    return { kept };
-  });
+  await client.query("UPDATE users SET last_version = $2 WHERE id = $1", [userId, version]);
+
+  return { kept };
+}
+
+export async function upload(userId: string, data: SyncData): Promise<UploadResult> {
+  return withTransaction("READ COMMITTED", (client) => saveChanges(client, userId, data));
 }
 
 /** Returns the next changes after the cursor, in version order. */

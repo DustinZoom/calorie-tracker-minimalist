@@ -368,3 +368,79 @@ I will mostly use the app on campus, so the database needs to work there.
 **When to review it**
 
 When the API goes online, check that Supabase still meets the app's needs for cost, speed and security.
+
+---
+
+## 013. RAG: paused
+
+**Date:** 2026-11-30
+
+**Context**
+
+I considered adding a feature that answers nutrition questions using six sports nutrition papers. Before building it, I wanted to know if RAG would improve the answers.
+
+The LLM answered five development questions twice each, without RAG. The papers covered three of them. Two were answered correctly both times, and one was correct only once. The other two questions weren't scored. This was a small, informal check, and I didn't run the final test questions or compare the results with RAG.
+
+**Options**
+
+- **A. Build RAG with the papers.** It could cite sources and use newer research, but the LLM already answered most of the questions we scored.
+- **B. Use RAG to search a food database.** This could help find foods, but I usually get nutrition information from food labels.
+- **C. Pause RAG.** Wait until there is a clear need for it.
+
+**Decision**
+
+C. Pause RAG. I haven't decided which AI feature to build next. The papers and test questions aren't in the repo.
+
+**Why**
+
+LLMs can already answer many of these questions. I think RAG is more useful when an LLM needs information it doesn't have.
+
+**Trade-offs accepted**
+
+- The app won't have RAG for now.
+- The test was too small to show that RAG wouldn't help. It might still be useful for citing sources or using newer research.
+
+**When to review it**
+
+When a feature needs information the LLM doesn't have and the app would need to search for it.
+
+---
+
+## 014. Sign-in: Supabase Auth, with a separate demo
+
+**Date:** 2026-12-01
+
+**Context**
+
+The API currently trusts the user ID in each request, so it can't go online safely. People should be able to try v2 without creating an account. I also need to use my own account on my phone and laptop.
+
+Supabase Auth responds with the Data API turned off, and the project already signs access tokens with ES256. I checked this before choosing it, but haven't tested signing in yet.
+
+**Options**
+
+- **A. Supabase Auth.** Supports GitHub and anonymous sign-in. The app already uses Supabase for Postgres.
+- **B. Better Auth.** Works with Express and Postgres, but the API would have to handle sign-in, so there would be more to set up and maintain.
+- **C. Build sign-in myself.** Passwords, resets and sessions are easy to get wrong.
+
+**Decision**
+
+A. "Try demo" will use anonymous sign-in and give each visitor their own account with sample data. The real sign-in will use GitHub and only be for me.
+
+The API will check each access token and find the matching user in its own `users` table. It will reject GitHub accounts that aren't linked to a user there. My account will be linked to my existing user, so my data keeps the same user ID.
+
+This changes decision 012, because Supabase will now handle sign-in as well as Postgres. Food data will still go through my API, and the Data API will stay off.
+
+**Why**
+
+I want people to try the demo using a sample account, without signing up. The real sign-in is for me.
+
+**Trade-offs accepted**
+
+- The app relies more on Supabase. If the free project pauses, people can't sign in, start a demo, sync or use the coach.
+- Other people can't create permanent accounts yet.
+- The API checks a token's signature and expiry without asking Supabase each time, so a token may still work until it expires, even after sign-out. Supabase recommends the default expiry time of one hour.
+- Old demo accounts aren't deleted automatically, so the app needs to delete those accounts and their data. Demo sign-ups also need limits and a CAPTCHA before the demo goes online.
+
+**When to review it**
+
+If other people need permanent accounts, or Supabase no longer meets the app's needs.

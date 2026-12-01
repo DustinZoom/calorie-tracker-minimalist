@@ -24,6 +24,6 @@ The backend stores synced data in PostgreSQL.
 
 These stay in [TODO.md](../TODO.md) until the core above works:
 
-- RAG nutrition coach
+- RAG (paused, see decision 013)
 - Meal plan suggestions
 - Computer vision food logging

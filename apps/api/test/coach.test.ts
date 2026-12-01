@@ -13,6 +13,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, test } from "node:test";
 import { createApp } from "../src/app";
 import { pool } from "../src/db";
+import { addLinkedUser, authHeader, verifyToken } from "./helpers/auth";
 
 // These tests use a fake LLM, so they don't need a key or use any of the real limit.
 // They use the local database, and only delete the users they create.
@@ -75,7 +76,7 @@ before(async () => {
   await once(llm, "listening");
   llmUrl = `http://127.0.0.1:${getPort(llm)}/v1`;
 
-  api = createApp().listen(0, "127.0.0.1");
+  api = createApp(verifyToken).listen(0, "127.0.0.1");
   await once(api, "listening");
   baseUrl = `http://127.0.0.1:${getPort(api)}`;
 });
@@ -104,7 +105,7 @@ after(async () => {
 async function createUser(): Promise<string> {
   const id = randomUUID();
   testUsers.push(id);
-  await pool.query("INSERT INTO users (id) VALUES ($1)", [id]);
+  await addLinkedUser(id);
   return id;
 }
 
@@ -178,12 +179,12 @@ async function addPreset(userId: string, name: string, deleted = false) {
   );
 }
 
-function ask(feature: string, userId: string | undefined, body: unknown): Promise<Response> {
+async function ask(feature: string, userId: string | undefined, body: unknown): Promise<Response> {
   return fetch(`${baseUrl}/coach/${feature}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...(userId === undefined ? {} : { "X-Dev-User-Id": userId }),
+      ...(await authHeader(userId)),
     },
     body: JSON.stringify(body),
   });

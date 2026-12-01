@@ -6,19 +6,11 @@ import {
   type SyncFields,
 } from "@calorie-tracker/shared";
 import { Dexie, type Table } from "dexie";
+import { fetchAsAccount } from "./auth";
 import { db, syncedTables, type OutboxRecord, type SyncedTable } from "./db";
 
-const REQUEST_TIMEOUT_MS = 30_000;
-
-async function request(path: string, userId: string, body?: SyncData): Promise<unknown> {
-  const response = await fetch(path, {
-    method: body ? "POST" : "GET",
-    headers: { "Content-Type": "application/json", "X-Dev-User-Id": userId },
-    body: body && JSON.stringify(body),
-    // Stops a stalled request from holding up later syncs.
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-
+async function request(path: string, body?: SyncData): Promise<unknown> {
+  const response = await fetchAsAccount(path, body);
   if (!response.ok) throw new Error(`Sync failed with status ${response.status}`);
   return response.json();
 }
@@ -93,12 +85,12 @@ async function saveFromServer(data: SyncData) {
   await saveItems(db.goals, data.goals);
 }
 
-async function uploadChanges(userId: string) {
+async function uploadChanges() {
   while (true) {
     const { records, data } = await getNextUpload();
     if (records.length === 0) return;
 
-    const { kept } = uploadResultSchema.parse(await request("/sync/upload", userId, data));
+    const { kept } = uploadResultSchema.parse(await request("/sync/upload", data));
 
     await db.transaction("rw", db.tables, async () => {
       await removeFromOutbox(records);
@@ -107,14 +99,12 @@ async function uploadChanges(userId: string) {
   }
 }
 
-async function downloadChanges(userId: string) {
+async function downloadChanges() {
   let hasMore = true;
 
   while (hasMore) {
     const after = (await db.syncState.get("sync"))?.cursor ?? 0;
-    const result = downloadResultSchema.parse(
-      await request(`/sync/changes?after=${after}`, userId),
-    );
+    const result = downloadResultSchema.parse(await request(`/sync/changes?after=${after}`));
 
     // Saved together, so the cursor can't move past changes that weren't saved.
     await db.transaction("rw", db.tables, async () => {
@@ -130,7 +120,7 @@ async function downloadChanges(userId: string) {
 export async function sync(userId: string) {
   await navigator.locks.request("calorie-tracker-sync", async () => {
     await checkUser(userId);
-    await uploadChanges(userId);
-    await downloadChanges(userId);
+    await uploadChanges();
+    await downloadChanges();
   });
 }

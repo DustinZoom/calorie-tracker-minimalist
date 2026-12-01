@@ -48,21 +48,20 @@ pnpm install
 pnpm dev
 ```
 
-Then open http://localhost:5173. v2 can log food, save foods as presets, show target vs actual calories for past days, and import or export backups, including backups from v1. Data is saved in the browser, but the page itself can't open offline yet. Sync and the AI coach work in local development, but can't be used online until sign-in is built. To use v1, open the `index.html` in the repo root in a browser.
+Then open http://localhost:5173. v2 can log food, save foods as presets, show target vs actual calories for past days, and import or export backups, including backups from v1. Data is saved in the browser, but the page itself can't open offline yet. Sync, sign-in, demos and the AI coach only work in local development until usage limits are built. To use v1, open the `index.html` in the repo root in a browser.
 
 ### Sync
 
-The web app works without this setup, but won't sync. Sync needs the API and Postgres. Postgres runs in Docker, so start Docker first.
+The web app works without this setup, but won't sync. Sync needs the API, Postgres and the sign-in setup below. Postgres runs in Docker, so start Docker first.
 
 Copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to `apps/web/.env`, then run:
 
 ```
 pnpm db:up
 pnpm db:migrate
-pnpm db:seed
 ```
 
-`db:up` starts Postgres, `db:migrate` runs any new SQL files in `apps/api/migrations`, and `db:seed` adds a local test user. To stop Postgres without deleting its data, run `pnpm db:down`. The login in `compose.yaml` and `.env.example` is only for local development.
+`db:up` starts Postgres, and `db:migrate` runs any new SQL files in `apps/api/migrations`. To stop Postgres without deleting its data, run `pnpm db:down`. The login in `compose.yaml` and `.env.example` is only for local development.
 
 Run the API and web app in separate terminals:
 
@@ -71,15 +70,32 @@ pnpm dev:api
 pnpm dev
 ```
 
-To try syncing two devices, open http://localhost:5173 and http://laptop.localhost:5173. The browser keeps a separate database for each address.
-
-The API and web app only accept connections from your computer, because sign-in isn't built yet.
+The API and web app only accept connections from your computer until usage limits are built.
 
 The API tests always use the local database in `apps/api/.env.test`, even if `.env` uses an online one. Start it with `pnpm db:up`, update it with `pnpm db:migrate:test`, then run `pnpm test`.
 
-### Using Supabase (optional)
+### Sign-in
 
-The API can use a Supabase database instead of the local one. Supabase only hosts Postgres, so all requests still go through the API.
+Supabase Auth handles sign-in, even if you use the local database. The API checks each access token using Supabase's public keys, so it doesn't need a secret key. There are two ways to sign in:
+
+- **Try demo** uses anonymous sign-in. Each visitor gets their own account with sample data.
+- **GitHub** is only for accounts linked to a user in the `users` table. The API rejects all others.
+
+To set it up in Supabase:
+
+1. Make sure the JWT signing key uses ES256.
+2. Turn on anonymous sign-ins, and keep manual linking off.
+3. In URL Configuration, set the Site URL to `http://localhost:5173` and add `http://localhost:5173/**` to the redirect URLs.
+4. Create a GitHub OAuth app using the callback URL from Supabase's GitHub provider page. Add its client ID and secret to Supabase.
+5. If you turn on hCaptcha, add its secret key to Supabase and its public site key to `VITE_HCAPTCHA_SITE_KEY` in `apps/web/.env`.
+
+Then add your project URL to `SUPABASE_URL` in `apps/api/.env`. Add your project URL and publishable key to `apps/web/.env`. Never add the GitHub secret, the hCaptcha secret key or a Supabase secret key to either file.
+
+GitHub accounts aren't linked automatically. After signing in for the first time, find the account's ID in Supabase's list of users, and make sure it belongs to the right person. Then set it as the `auth_user_id` of a user in the app's `users` table.
+
+### Using a Supabase database (optional)
+
+The API can use a Supabase database instead of the local one. All food data still goes through the API.
 
 1. Turn off the Data API in Supabase, and turn on SSL enforcement if it's available.
 2. Before creating any tables, run this in Supabase's SQL editor. It stops Supabase's API roles from automatically getting access to new tables and sequences:
@@ -97,7 +113,7 @@ The API can use a Supabase database instead of the local one. Supabase only host
    ?sslmode=verify-full&sslrootcert=certs/supabase-ca.crt
    ```
 
-4. For a new database, run `pnpm db:migrate`. A test user isn't added automatically, because `pnpm db:seed` only works with a local database.
+4. Run `pnpm db:migrate` for a new database, or when new migrations are added.
 
 The API won't start with an online database unless the address turns on encryption and the certificate check.
 
@@ -107,7 +123,7 @@ If you've already used sync, don't switch to an empty database. Move the data an
 
 The coach can rate your macros, rate your diet quality and suggest new foods. SQL and code calculate the numbers, and an LLM writes the feedback and suggests foods. Code then removes suggestions that match foods you already have. It doesn't use RAG yet.
 
-Set up sync first. Then create a Groq API key, add it to `LLM_API_KEY` in `apps/api/.env` and restart the API. If your `.env` doesn't have the `LLM_` settings, copy them from `.env.example`. Never commit the key or put it in the web app.
+Set up sync and sign-in first. Then create a Groq API key, add it to `LLM_API_KEY` in `apps/api/.env` and restart the API. If your `.env` doesn't have the `LLM_` settings, copy them from `.env.example`. Never commit the key or put it in the web app.
 
 Each feature only sends the data it needs to the LLM. Your weight isn't saved or sent. The tests use a fake LLM, so they don't need a key.
 

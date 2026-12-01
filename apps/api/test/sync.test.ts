@@ -16,6 +16,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { createApp } from "../src/app";
 import { pool } from "../src/db";
+import { addLinkedUser, authHeader, verifyToken } from "./helpers/auth";
 
 // These tests use the local database. They only delete the users they create.
 const databaseHost = new URL(process.env.DATABASE_URL ?? "").hostname;
@@ -26,7 +27,7 @@ let server: Server;
 let baseUrl: string;
 
 before(async () => {
-  server = createApp().listen(0, "127.0.0.1");
+  server = createApp(verifyToken).listen(0, "127.0.0.1");
   await once(server, "listening");
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -46,16 +47,16 @@ after(async () => {
 async function createUser(): Promise<string> {
   const id = randomUUID();
   testUsers.push(id);
-  await pool.query("INSERT INTO users (id) VALUES ($1)", [id]);
+  await addLinkedUser(id);
   return id;
 }
 
-function request(path: string, userId?: string, body?: unknown): Promise<Response> {
+async function request(path: string, userId?: string, body?: unknown): Promise<Response> {
   return fetch(`${baseUrl}${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers: {
       "Content-Type": "application/json",
-      ...(userId === undefined ? {} : { "X-Dev-User-Id": userId }),
+      ...(await authHeader(userId)),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -258,11 +259,9 @@ test("users can't use each other's categories or choose the user in the data", a
   assert.equal((await download(userB)).changes.categories[0]?.id, sentAsB.id);
 });
 
-test("requires a known user", async () => {
-  for (const user of [undefined, "not-a-uuid", randomUUID()]) {
-    assert.equal((await request("/sync/changes?after=0", user)).status, 401);
-    assert.equal((await request("/sync/upload", user, syncData({}))).status, 401);
-  }
+test("requires sign-in", async () => {
+  assert.equal((await request("/sync/changes?after=0")).status, 401);
+  assert.equal((await request("/sync/upload", undefined, syncData({}))).status, 401);
 });
 
 test("a failed upload doesn't save anything", async () => {
@@ -370,11 +369,11 @@ test("downloads don't miss changes while uploads are being saved", async () => {
   assert.deepEqual(downloaded.sort(), ids.sort());
 });
 
-test("won't start in production without sign-in", () => {
+test("won't start in production without usage limits", () => {
   const previous = process.env.NODE_ENV;
   process.env.NODE_ENV = "production";
   try {
-    assert.throws(createApp, /until sign-in is built/);
+    assert.throws(() => createApp(verifyToken), /until usage limits are built/);
   } finally {
     if (previous === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = previous;

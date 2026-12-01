@@ -23,11 +23,15 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - Each edit or delete now gets a later `updatedAt` than the version it changes, ready for sync
 - Local outbox that keeps track of changes to upload, ready for sync
 - SQL migration that adds a version counter for each user and version numbers to synced items, so devices can find new changes
-- API routes to upload and download synced data, with tests. They only work locally until sign-in is built
-- Automatic sync in the web app, with a sync status and a button to sync now. It only works in local development until sign-in is built
-- AI coach that can rate macros, rate diet quality and suggest new foods. SQL and code calculate the numbers, and each LLM reply is checked before it's shown. It doesn't use RAG yet, and only works in local development until sign-in is built
+- API routes to upload and download synced data, with tests
+- Automatic sync in the web app, with a sync status and a button to sync now
+- AI coach that can rate macros, rate diet quality and suggest new foods. SQL and code calculate the numbers, and each LLM reply is checked before it's shown. It doesn't use RAG
 - Separate database settings for the API tests, so they always use a local database
 - Support for hosting Postgres on Supabase. The API only connects to an online database if the address turns on encryption and the certificate check
+- Supabase sign-in with GitHub for the owner. The API checks access tokens and only allows accounts linked to a user in the app. It replaces the local test user
+- Demos that don't need a sign-up. Each visitor gets a separate browser database with a copy of my 88 saved foods and my goals. The 21 days of history use those foods, but most of the days are made up. hCaptcha support helps stop spam
+- Sync and coach requests check that the page is using the signed-in account, so changing accounts in another tab can't send data to the wrong one
+- Sync, sign-in, demos and the coach only work in local development until usage limits are built
 
 ### Changed
 - Logging the same food twice adds two entries instead of increasing the quantity

@@ -1,4 +1,5 @@
 import {
+  demoRequestSchema,
   dietRequestSchema,
   foodIdeasRequestSchema,
   macrosRequestSchema,
@@ -7,7 +8,8 @@ import {
 import express, { type ErrorRequestHandler } from "express";
 import pg from "pg";
 import { z } from "zod";
-import { requireDevUser } from "./auth";
+import { createDemo, findAccount } from "./accounts";
+import { requireAccount, requireToken, type VerifyToken } from "./auth";
 import { getFoodIdeas, rateDiet, rateMacros } from "./coach";
 import { CoachError } from "./llm";
 import { download, upload } from "./sync";
@@ -55,21 +57,42 @@ const handleError: ErrorRequestHandler = (error, _req, res, next) => {
   res.status(500).json({ error: "Something went wrong" });
 };
 
-export function createApp() {
+export function createApp(verifyToken: VerifyToken) {
   if (process.env.NODE_ENV === "production") {
-    throw new Error("The API can't run in production until sign-in is built");
+    throw new Error("The API can't run in production until usage limits are built");
   }
 
   const app = express();
   app.disable("x-powered-by");
 
-  // Check the user before reading what they sent.
-  app.use(["/sync", "/coach"], requireDevUser, express.json({ limit: "1mb" }));
-
-  app.use(["/sync", "/coach"], (_req, res, next) => {
+  app.use((_req, res, next) => {
     // Stops browsers from saving a copy of personal data.
     res.set("Cache-Control", "no-store");
     next();
+  });
+
+  // Check the user before reading what they sent.
+  app.use(["/account", "/sync", "/coach"], requireToken(verifyToken));
+  app.use(["/sync", "/coach"], requireAccount, express.json({ limit: "1mb" }));
+
+  app.get("/account", requireAccount, (_req, res) => {
+    res.json(res.locals.account);
+  });
+
+  // Only anonymous accounts can start a demo. Other accounts must be linked by hand.
+  app.post("/account/demo", express.json({ limit: "1kb" }), async (req, res) => {
+    const { tokenUser } = res.locals;
+    if (!tokenUser.isAnonymous) {
+      res.status(403).json({ error: "This account can't start a demo" });
+      return;
+    }
+
+    const { timezoneOffset } = demoRequestSchema.parse(req.body);
+    await createDemo(tokenUser.authUserId, timezoneOffset);
+
+    const account = await findAccount(tokenUser);
+    if (!account) throw new Error("Demo account not found");
+    res.json(account);
   });
 
   app.post("/sync/upload", async (req, res) => {

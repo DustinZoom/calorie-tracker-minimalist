@@ -1,5 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SignInError } from "./auth";
 import { db } from "./db";
 import { sync } from "./sync";
 
@@ -7,7 +8,7 @@ const SYNC_INTERVAL_MS = 60_000;
 
 /** Syncs after changes, when the app opens or comes back online, and every minute while visible. */
 export function useSync(userId: string) {
-  const [status, setStatus] = useState<"syncing" | "synced" | "failed">("syncing");
+  const [status, setStatus] = useState<"syncing" | "synced" | "failed" | "signedOut">("syncing");
   const running = useRef(false);
   const runAgain = useRef(false);
   const unsent = useLiveQuery(() => db.outbox.count()) ?? 0;
@@ -21,21 +22,21 @@ export function useSync(userId: string) {
 
     running.current = true;
     setStatus("syncing");
-    let failed: boolean;
+    let result: "synced" | "failed" | "signedOut";
 
     do {
       runAgain.current = false;
       try {
         await sync(userId);
-        failed = false;
+        result = "synced";
       } catch (error) {
         console.warn("Sync failed:", error);
-        failed = true;
+        result = error instanceof SignInError ? "signedOut" : "failed";
       }
     } while (runAgain.current);
 
     running.current = false;
-    setStatus(failed ? "failed" : "synced");
+    setStatus(result);
   }, [userId]);
 
   useEffect(() => {

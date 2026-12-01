@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { z } from "zod";
+import { fetchAsAccount, SignInError } from "./auth";
 import { sync } from "./sync";
 
 /** A little longer than the API waits for the LLM, so the API can send its own error first. */
@@ -19,16 +20,12 @@ async function askCoach<T>(
   // The coach reads from the server, so upload the latest changes first.
   try {
     await sync(userId);
-  } catch {
+  } catch (error) {
+    if (error instanceof SignInError) throw error;
     throw new CoachRequestError("Couldn't sync your latest data. Check your connection and try again.");
   }
 
-  const response = await fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Dev-User-Id": userId },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
+  const response = await fetchAsAccount(path, body, REQUEST_TIMEOUT_MS);
   const json: unknown = await response.json();
 
   if (!response.ok) throw new CoachRequestError(errorSchema.parse(json).error);
@@ -50,11 +47,9 @@ export function useCoach<T>(path: string, userId: string, schema: z.ZodType<T>) 
     try {
       setResult(await askCoach(path, userId, body, schema));
     } catch (error) {
-      setError(
-        error instanceof CoachRequestError
-          ? error.message
-          : "Couldn't get an answer. Please try again.",
-      );
+      if (error instanceof CoachRequestError) setError(error.message);
+      else if (error instanceof SignInError) setError("Please sign in again to use the coach.");
+      else setError("Couldn't get an answer. Please try again.");
     } finally {
       setLoading(false);
     }
