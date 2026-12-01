@@ -36,9 +36,10 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - A database function that deletes demos, their data and their sign-in accounts after about a day. On Supabase, it's scheduled to run every hour
 - A limited database login for the API. It can only use the tables and columns it needs, and can't delete data. Migrations use a separate admin login, and the tests run the API with its limited login
 - Row-level security, so Postgres only lets the API use the current user's data, even if a query forgets its user filter. The API can only add demo users
-- A Vercel build for the web app and API, using Vercel's Sydney region. It isn't deployed yet
+- A Vercel build for the web app and API, set to use Vercel's Sydney region
+- CAPTCHA for new demos, and a limit on API requests from each IP address
 - Security headers, including a Content Security Policy that limits which scripts can run and which sites the app can connect to
-- Sync, sign-in, demos and the coach only work in local development and private Vercel previews. The API won't run in production yet
+- Sync, sign-in, demos and the coach can run in production. The Vercel build stops if the settings for sign-in or CAPTCHA are missing, and the API won't run online if its database login has too much access
 
 ### Changed
 - Logging the same food twice adds two entries instead of increasing the quantity

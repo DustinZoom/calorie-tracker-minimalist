@@ -14,6 +14,17 @@ const REGION = "syd1";
 /** The coach waits up to 60 seconds for the LLM, and the API needs a little longer. */
 const MAX_DURATION_SECONDS = 75;
 
+// Without these, the app would be deployed with no sign-in, or demos that can't start.
+if (process.env.VERCEL_ENV !== undefined) {
+  for (const name of [
+    "VITE_SUPABASE_URL",
+    "VITE_SUPABASE_PUBLISHABLE_KEY",
+    "VITE_HCAPTCHA_SITE_KEY",
+  ]) {
+    if (!process.env[name]) throw new Error(`Add ${name} to this Vercel environment`);
+  }
+}
+
 const { VITE_SUPABASE_URL } = process.env;
 const supabase = VITE_SUPABASE_URL ? ` ${new URL(VITE_SUPABASE_URL).origin}` : "";
 const hCaptcha = "https://hcaptcha.com https://*.hcaptcha.com";

@@ -366,31 +366,3 @@ test("downloads don't miss changes while uploads are being saved", async () => {
   assert.equal(cursor, ids.length);
   assert.deepEqual(downloaded.sort(), ids.sort());
 });
-
-test("only runs locally and in Vercel previews until it's ready", () => {
-  const { NODE_ENV, VERCEL_ENV } = process.env;
-
-  function setEnvironment(nodeEnv: string | undefined, vercelEnv: string | undefined) {
-    for (const [name, value] of [["NODE_ENV", nodeEnv], ["VERCEL_ENV", vercelEnv]] as const) {
-      if (value === undefined) delete process.env[name];
-      else process.env[name] = value;
-    }
-  }
-
-  try {
-    for (const [nodeEnv, vercelEnv] of [
-      ["production", undefined],
-      ["production", "production"],
-      [undefined, "production"],
-      ["production", "something-else"],
-    ] as const) {
-      setEnvironment(nodeEnv, vercelEnv);
-      assert.throws(() => createApp(verifyToken), /isn't ready to run in production/);
-    }
-
-    setEnvironment("production", "preview");
-    assert.doesNotThrow(() => createApp(verifyToken));
-  } finally {
-    setEnvironment(NODE_ENV, VERCEL_ENV);
-  }
-});

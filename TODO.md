@@ -27,14 +27,14 @@ Before the API goes online:
 - [x] **Link my account.** Sign in with GitHub, check the account is mine, then link it to my existing data.
 - [x] **Check my account.** Sign in, then check that food logged in my own browser reaches Supabase.
 - [x] **Build the demo.** Let people try v2 with sample data without signing up. Keep each person's demo data separate, and support a CAPTCHA.
-- [ ] **Finish the demo.** Starting one works with Supabase. It now saves 241 items, which took 4.3 seconds on Supabase. Save them in groups to make demos start faster. Replace the made-up days once I have a few weeks of real food history in v2. CAPTCHA is off for local testing, so turn hCaptcha back on, add its site key and test it before the demo goes online.
+- [ ] **Finish the demo.** Starting one works with Supabase. It now saves 241 items, which took 4.3 seconds from my PC. It felt fairly quick on Vercel, but I haven't timed it. Only save items in groups if demos start slowly. Replace the made-up days once I have a few weeks of real food history in v2. hCaptcha works on the preview: a new demo starts after completing it, and Supabase rejects requests that skip it. Before going live, add the site key to production and test it at the final address.
 - [x] **Schedule demo cleanup on Supabase.** Run migration 0004, test `delete_old_demos()`, then schedule it to run every hour.
 - [ ] **Check demo cleanup.** The first scheduled run worked. Make sure the first old demos are deleted after a day.
 - [x] **Build usage limits.** Limit coach use, new demos, the size of each demo and requests from each account. Tell people what data is sent to the LLM (decision 015).
-- [ ] **Limit requests by IP address.** This also covers people who aren't signed in. Use Vercel's free IP limit for the API routes. People on campus may share an IP address, so don't set it too low.
+- [x] **Limit requests by IP address.** Vercel allows 100 API requests a minute from each IP address, then returns a 429. This works on the preview.
 - [x] **Build the limited database login.** Give the API only the access it needs, and test the app with it. Migration 0005 has run on Supabase (decision 016).
 - [x] **Switch to the limited login.** Set its password, update `.env`, and test it on Supabase. The admin login is now only in `.env.migrate`.
-- [ ] **Check the limited login in the app.** Try sync, a new demo and the coach.
+- [x] **Check the limited login in the app.** Sync, the coach and a new demo all work on the preview.
 - [x] **Row-level security.** Make Postgres check which user's data each query can access, as well as our SQL. It's on in Supabase (decision 017).
 - [x] **Turn on SSL enforcement.** Supabase rejects unencrypted connections, and the API still works.
 - [ ] **Network restrictions.** Check whether Supabase's network restrictions would work with Vercel, because its addresses may change.
@@ -44,9 +44,10 @@ Before the API goes online:
 Then:
 
 - [x] **Choose a host and make the Vercel build.** Use Vercel's Sydney region and Supabase's transaction pooler (decision 018). The build works on my PC.
-- [ ] **Deploy a private preview.** Follow the README. Check that the API uses Sydney, routes work, and sign-in, sync, the coach, demos and the security headers all work on Vercel.
-- [ ] **Go live.** Once everything here is done, allow the API and sign-in to work in production. Add Vercel's IP limit and check its terms. Plan for free Supabase projects pausing after a week of inactivity.
-- [ ] **CI/CD.** Run the tests, typecheck and build before each deployment.
+- [x] **Deploy a private preview.** The preview and production addresses are private. Sign-in, sync and the coach work on the preview, and its data reaches Supabase.
+- [ ] **Finish checking the preview.** The demo works, and adding food to it syncs. Check the security headers, how long the API takes to start after a break, and that it runs in Sydney.
+- [x] **Allow the API and sign-in to work in production.** Keep using calorie-tracker-minimalist.vercel.app.
+- [ ] **Go live.** Add the production variables, update Supabase's addresses, turn off email sign-up, and make a fresh backup. Merge into `main`, test while it's private, then make it public. Check Vercel's terms, and test the IP limit again at the final address. Plan for free Supabase projects pausing after a week of inactivity.
 - [ ] **Monitoring.** Track errors, slow requests and LLM usage, without logging personal data.
 - [ ] **Final checks.** Make sure users can't access each other's data, and test the demo and sync on my phone and laptop.
 
@@ -76,6 +77,7 @@ The first version of the coach is built, without RAG:
 
 ## Later
 
+- [ ] **CI/CD.** Use GitHub Actions to run the tests, typecheck and build, and only update production if they pass. Until then, run them myself and check the preview before merging into `main`, because Vercel deploys `main` without running the tests.
 - [ ] **Meal plan agent.** Suggest a few plans for today from my saved foods that fit my calorie and macro targets, within about 50 calories. A search algorithm finds the plans, and an AI agent can use it as a tool.
 - [ ] **Computer vision food logging.** Take a photo of a meal and get suggested foods and macros to confirm.
 - [ ] **Body proportions for lifting.** Use front and side photos to estimate my torso, thigh, shin and arm proportions, then explain how they could affect my deadlift. Try pose estimation first, on the device so the photos don't need to be uploaded. Compare the results with tape measurements and an LLM that can read images. Amazon's BodyM dataset has front and side outlines with body measurements, but it's for non-commercial use. Check its licence, and whether its measurements include torso and leg length. In one study of 47 people new to deadlifting, people with longer torsos for their height lifted more with sumo than conventional. Thigh length didn't predict which style they did better with. Give suggestions to try, not a definite answer.

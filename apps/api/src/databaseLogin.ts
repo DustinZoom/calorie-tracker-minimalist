@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { isOnline } from "./environment";
 
 /**
  * Checks for access the API should never have, such as being able to delete data or skip
@@ -27,4 +28,14 @@ export async function hasTooMuchAccess(pool: Pool): Promise<boolean> {
     FROM pg_roles
     WHERE rolname = current_user`);
   return rows[0]!.tooMuch;
+}
+
+/** Stops the API from running online with an unsafe login. Locally, it only gives a warning. */
+export async function checkDatabaseLogin(pool: Pool): Promise<void> {
+  if (!(await hasTooMuchAccess(pool))) return;
+
+  const message =
+    "The database login has too much access. Use calorie_tracker_api and run all migrations.";
+  if (isOnline()) throw new Error(message);
+  console.warn(message);
 }

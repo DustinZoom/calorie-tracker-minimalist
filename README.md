@@ -48,7 +48,7 @@ pnpm install
 pnpm dev
 ```
 
-Then open http://localhost:5173. v2 can log food, save foods as presets, show target vs actual calories for past days, and import or export backups, including backups from v1. Data is saved in the browser, but the page itself can't open offline yet. Sync, sign-in, demos and the AI coach only work in local development until the API is ready to go online. To use v1, open the `index.html` in the repo root in a browser.
+Then open http://localhost:5173. v2 can log food, save foods as presets, show target vs actual calories for past days, and import or export backups, including backups from v1. Data is saved in the browser, but the page itself can't open offline yet. Sync, demos and the AI coach need the sign-in setup below. To use v1, open the `index.html` in the repo root in a browser.
 
 ### Sync
 
@@ -70,7 +70,7 @@ pnpm dev:api
 pnpm dev
 ```
 
-The API and web app only accept connections from your computer until the API is ready to go online.
+The development servers only accept connections from your computer.
 
 The API tests always use the local database in `apps/api/.env.test`, even if `.env` uses an online one. Start it with `pnpm db:up`, update it with `pnpm db:migrate:local`, then run `pnpm test`. The tests run the API with its limited login, so they fail if it's missing any access.
 
@@ -125,17 +125,17 @@ If you've already used sync, don't switch to an empty database. Move the data an
 
 ### Vercel
 
-`pnpm build:vercel` puts the web app and API in `.vercel/output`, which is the folder Vercel deploys. `vercel.json` tells Vercel to run it. For now, the API and sign-in only work in local development and private Vercel previews. The API won't run in production yet.
+`pnpm build:vercel` puts the web app and API in `.vercel/output`, which is the folder Vercel deploys. `vercel.json` tells Vercel to run it. The build stops if a Vercel environment is missing the public settings for Supabase or hCaptcha.
 
 1. Push `vercel.json` before adding the project to Vercel. Otherwise, Vercel could publish the files in the repo root.
-2. Import the repo with the root directory left as the repo root. The first deployment of `main` is a production one, so its API won't run. Before sharing any links, turn on Vercel Authentication for **All Deployments**, so only you can open them.
-3. Make sure access to system environment variables is turned on. The API needs `VERCEL_ENV`.
-4. Add these variables for **Preview** only:
+2. Import the repo with the root directory left as the repo root. The first deployment of `main` is a production one. It won't finish until you add the production variables. Turn on Vercel Authentication for **All Deployments**, so only you can open them until you're ready to make the app public.
+3. Make sure access to system environment variables is turned on. The build uses `VERCEL_ENV` to check its settings.
+4. Add these variables for **Preview**. Add them for **Production** too before deploying `main`:
    - **Secret:** `DATABASE_URL` and `LLM_API_KEY`
-   - **Config:** `SUPABASE_URL`, `LLM_BASE_URL`, `LLM_MODEL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_HCAPTCHA_SITE_KEY` if CAPTCHA is on
+   - **Config:** `SUPABASE_URL`, `LLM_BASE_URL`, `LLM_MODEL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_HCAPTCHA_SITE_KEY`
 
    For `DATABASE_URL`, use the limited login, but change the port from 5432 to **6543** for the transaction pooler. Keep the rest of the address the same. Never add `ADMIN_DATABASE_URL`.
-5. Push to a branch other than `main` to make a preview. Add its branch URL, ending with `/**`, to Supabase's redirect URLs so GitHub sign-in works.
+5. Push to a branch other than `main` to make a preview. Add its branch URL, ending with `/**`, to Supabase's redirect URLs so GitHub sign-in works. Before testing production, set Supabase's Site URL to the production address, and add that address and localhost to the redirect URLs, with `/**` at the end of each.
 
 ### Deleting old demos
 

@@ -11,7 +11,6 @@ import { z } from "zod";
 import { createDemo, findAccount } from "./accounts";
 import { requireAccount, requireToken, type VerifyToken } from "./auth";
 import { getFoodIdeas, rateDiet, rateMacros } from "./coach";
-import { checkReadyToRun } from "./environment";
 import { LimitError, limitRequests } from "./limits";
 import { CoachError } from "./llm";
 import { download, upload } from "./sync";
@@ -65,8 +64,6 @@ const handleError: ErrorRequestHandler = (error, _req, res, next) => {
 };
 
 export function createApp(verifyToken: VerifyToken) {
-  checkReadyToRun();
-
   const app = express();
   app.disable("x-powered-by");
 

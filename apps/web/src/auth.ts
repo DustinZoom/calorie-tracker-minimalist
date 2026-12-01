@@ -1,18 +1,16 @@
 import { AuthClient, isAuthRetryableFetchError } from "@supabase/auth-js";
 import { currentAccount } from "./account";
 
-// Read these one at a time. Otherwise, Vite adds every setting to the live build.
+// Read these one at a time. Otherwise, Vite adds every VITE_ setting to the live build.
 const supabaseUrl: string | undefined = import.meta.env.VITE_SUPABASE_URL;
 const publishableKey: string | undefined = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 /**
- * Handles sign-in. It only works in local development and Vercel previews until the API
- * is ready to go online. Otherwise, or if sign-in isn't set up, it's null. Without it, the app only saves data in this browser.
+ * Handles sign-in. It's null if sign-in isn't set up. Without it, the app only saves data
+ * in this browser.
  */
 export const auth: InstanceType<typeof AuthClient> | null =
-  (import.meta.env.DEV || import.meta.env.VERCEL_ENV === "preview") &&
-  supabaseUrl &&
-  publishableKey
+  supabaseUrl && publishableKey
     ? new AuthClient({
         url: new URL("/auth/v1", supabaseUrl).href,
         headers: { apikey: publishableKey },

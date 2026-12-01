@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { hasTooMuchAccess } from "../src/databaseLogin";
+import { checkDatabaseLogin, hasTooMuchAccess } from "../src/databaseLogin";
 import { pool } from "../src/db";
 import { adminPool, closePools } from "./helpers/db";
 
@@ -30,6 +30,38 @@ test("the API uses its limited login", async () => {
 test("finds logins with too much access", async () => {
   assert.equal(await hasTooMuchAccess(pool), false);
   assert.equal(await hasTooMuchAccess(adminPool), true);
+});
+
+test("only allows a login with too much access when running locally", async (t) => {
+  const { NODE_ENV, VERCEL_ENV } = process.env;
+  const warn = t.mock.method(console, "warn", () => {});
+
+  function setEnvironment(nodeEnv: string | undefined, vercelEnv: string | undefined) {
+    for (const [name, value] of [["NODE_ENV", nodeEnv], ["VERCEL_ENV", vercelEnv]] as const) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+
+  try {
+    for (const [nodeEnv, vercelEnv] of [
+      ["production", undefined],
+      ["production", "production"],
+      ["production", "preview"],
+      [undefined, "production"],
+    ] as const) {
+      setEnvironment(nodeEnv, vercelEnv);
+      await assert.rejects(checkDatabaseLogin(adminPool), /too much access/);
+      await checkDatabaseLogin(pool);
+    }
+    assert.equal(warn.mock.callCount(), 0);
+
+    setEnvironment(undefined, undefined);
+    await checkDatabaseLogin(adminPool);
+    assert.equal(warn.mock.callCount(), 1);
+  } finally {
+    setEnvironment(NODE_ENV, VERCEL_ENV);
+  }
 });
 
 test("the API can't delete data or tables", async () => {
