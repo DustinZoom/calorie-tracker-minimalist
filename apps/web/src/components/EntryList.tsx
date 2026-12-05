@@ -6,10 +6,10 @@ function formatTime(time: string): string {
 }
 
 export function EntryList({ entries }: { entries: Entry[] }) {
-  if (entries.length === 0) return <p className="mt-2 text-gray-600">No food logged yet.</p>;
+  if (entries.length === 0) return <p className="text-gray-600">No food logged yet.</p>;
 
   return (
-    <ul className="mt-2 divide-y divide-gray-200">
+    <ul className="divide-y divide-gray-200">
       {entries.map((entry) => (
         <li key={entry.id} className="flex items-center justify-between gap-4 py-3">
           <div>

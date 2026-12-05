@@ -1,15 +1,33 @@
 import { goalForDate, sumEntries, type PresetFood } from "@calorie-tracker/shared";
 import { useLiveQuery } from "dexie-react-hooks";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { EntryForm } from "../components/EntryForm";
 import { EntryList } from "../components/EntryList";
 import { GoalForm } from "../components/GoalForm";
 import { PresetPanel } from "../components/PresetPanel";
+import { RecentFoods } from "../components/RecentFoods";
 import { Summary } from "../components/Summary";
 import { db } from "../db";
 
+/** A bordered box, so each part of the page is easy to tell apart. */
+function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="space-y-3 rounded-lg border border-gray-200 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Recent foods start hidden to save space. Choosing Show is remembered in this browser. */
+const SHOW_RECENT_KEY = "calorie-tracker-show-recent";
+
 export function TodayPage({ today }: { today: string }) {
   const [editingGoal, setEditingGoal] = useState(false);
+  const [showRecent, setShowRecent] = useState(() => localStorage.getItem(SHOW_RECENT_KEY) === "true");
   const [showPresets, setShowPresets] = useState(false);
   const [formStart, setFormStart] = useState<{ key: number; preset: PresetFood | null }>({
     key: 0,
@@ -36,49 +54,79 @@ export function TodayPage({ today }: { today: string }) {
 
   const goal = goalForDate(goals, today);
 
+  function toggleRecent() {
+    if (showRecent) localStorage.removeItem(SHOW_RECENT_KEY);
+    else localStorage.setItem(SHOW_RECENT_KEY, "true");
+    setShowRecent(!showRecent);
+  }
+
+  /** Fills in the form with a food, then moves to it so the amount can be changed. */
+  function startForm(preset: PresetFood) {
+    setFormStart({ key: formStart.key + 1, preset });
+    document.getElementById("add-food")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   return (
-    <div className="space-y-8">
-      <section>
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold">{today}</h2>
-          {!editingGoal && (
+    <div className="space-y-4">
+      <Card
+        title={today}
+        action={
+          !editingGoal && (
             <button
               onClick={() => setEditingGoal(true)}
-              className="rounded border border-gray-300 px-4 py-2"
+              className="rounded border border-gray-300 px-3 py-1.5 text-sm"
             >
               {goal ? "Edit goal" : "Set goal"}
             </button>
-          )}
-        </div>
+          )
+        }
+      >
         <Summary totals={sumEntries(entries)} goal={goal} />
         {editingGoal && <GoalForm goal={goal} onClose={() => setEditingGoal(false)} />}
-      </section>
+      </Card>
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold">Add food</h2>
+      <Card
+        title="Recent foods"
+        action={
           <button
-            onClick={() => setShowPresets(!showPresets)}
-            aria-expanded={showPresets}
-            className="rounded border border-gray-300 px-4 py-2"
+            onClick={toggleRecent}
+            aria-expanded={showRecent}
+            aria-controls="recent-foods"
+            className="rounded border border-gray-300 px-3 py-1.5 text-sm"
           >
-            {showPresets ? "Hide my foods" : "My foods"}
+            {showRecent ? "Hide" : "Show"}
           </button>
-        </div>
-        {/* A new key makes React create a new form, filled in from the chosen preset. */}
-        <EntryForm key={formStart.key} categories={categories} preset={formStart.preset} />
-        {showPresets && (
-          <PresetPanel
-            categories={categories}
-            onUse={(preset) => setFormStart({ key: formStart.key + 1, preset })}
-          />
+        }
+      >
+        {showRecent && (
+          <div id="recent-foods">
+            <RecentFoods categories={categories} onChangeAmount={startForm} />
+          </div>
         )}
-      </section>
+      </Card>
 
-      <section>
-        <h2 className="text-xl font-bold">Today's food</h2>
+      <div id="add-food" className="scroll-mt-4">
+        <Card
+          title="Add food"
+          action={
+            <button
+              onClick={() => setShowPresets(!showPresets)}
+              aria-expanded={showPresets}
+              className="rounded border border-gray-300 px-3 py-1.5 text-sm"
+            >
+              {showPresets ? "Hide my foods" : "Search my foods"}
+            </button>
+          }
+        >
+          {showPresets && <PresetPanel categories={categories} onUse={startForm} />}
+          {/* A new key makes React create a new form, filled in from the chosen food. */}
+          <EntryForm key={formStart.key} categories={categories} preset={formStart.preset} />
+        </Card>
+      </div>
+
+      <Card title="Today's food">
         <EntryList entries={entries} />
-      </section>
+      </Card>
     </div>
   );
 }

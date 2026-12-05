@@ -1,5 +1,7 @@
 # Minimalist Calorie Tracker
 
+**[Try the live demo](https://calorie-tracker-minimalist.vercel.app)**, no sign-up needed. Demos are deleted after about a day.
+
 Track what you eat. See your macros. That's it.
 
 v1 is a single HTML file I've used every day for over a year. v2 is a rebuild in progress: still fast and offline, but with sync so the same data works on my phone and laptop.

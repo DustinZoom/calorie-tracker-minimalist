@@ -45,11 +45,12 @@ Then:
 
 - [x] **Choose a host and make the Vercel build.** Use Vercel's Sydney region and Supabase's transaction pooler (decision 018). The build works on my PC.
 - [x] **Deploy a private preview.** The preview and production addresses are private. Sign-in, sync and the coach work on the preview, and its data reaches Supabase.
-- [ ] **Finish checking the preview.** The demo works, and adding food to it syncs. Check the security headers, how long the API takes to start after a break, and that it runs in Sydney.
+- [x] **Check the preview.** Sign-in, sync, the coach and the demo worked. After launch, the security headers were working, and the API was running in Sydney. The time it takes to start after a long break hasn't been checked.
 - [x] **Allow the API and sign-in to work in production.** Keep using calorie-tracker-minimalist.vercel.app.
-- [ ] **Go live.** Add the production variables, update Supabase's addresses, turn off email sign-up, and make a fresh backup. Merge into `main`, test while it's private, then make it public. Check Vercel's terms, and test the IP limit again at the final address. Plan for free Supabase projects pausing after a week of inactivity.
+- [x] **Go live.** v2 is live at https://calorie-tracker-minimalist.vercel.app. Previews are still private. Sign-in, sync, the coach and a demo worked before launch. After launch, the IP limit worked, and Supabase still rejected requests that skipped the CAPTCHA.
+- [ ] **Plan for Supabase pausing.** Free projects can pause after a week without activity, which would stop the demo. Check the app before sharing its link.
 - [ ] **Monitoring.** Track errors, slow requests and LLM usage, without logging personal data.
-- [ ] **Final checks.** Make sure users can't access each other's data, and test the demo and sync on my phone and laptop.
+- [ ] **Final checks.** Test a demo and sync on my phone using mobile data, then check the live app on campus and after a long break.
 
 ## 3. AI features
 
@@ -71,7 +72,9 @@ The first version of the coach is built, without RAG:
 
 ## 4. Replace v1
 
-- [ ] Add the v1 features I still need, such as quantity buttons and progress bars.
+- [x] Add progress bars that show how much is left for calories and each macro, like v1.
+- [x] Add recent foods, so foods I eat often can be added again with one tap.
+- [ ] Add the v1 features I still need, such as quantity buttons.
 - [ ] Make the app open offline (PWA), then test offline use on my phone and laptop.
 - [ ] Use v1 and v2 side by side for a while, then switch to v2 and keep a final v1 backup.
 

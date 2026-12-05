@@ -38,6 +38,9 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - Row-level security, so Postgres only lets the API use the current user's data, even if a query forgets its user filter. The API can only add demo users
 - A Vercel build for the web app and API, set to use Vercel's Sydney region
 - CAPTCHA for new demos, and a limit on API requests from each IP address
+- Progress bars on Today that show how much is left for calories and each macro, or how much over the goal it is
+- Recent foods on Today, with one tap to add a serving again or a button to change the amount first. They start hidden to save space, and Show is remembered
+- Today is split into bordered sections, and recent foods come before the form
 - Security headers, including a Content Security Policy that limits which scripts can run and which sites the app can connect to
 - Sync, sign-in, demos and the coach can run in production. The Vercel build stops if the settings for sign-in or CAPTCHA are missing, and the API won't run online if its database login has too much access
 
